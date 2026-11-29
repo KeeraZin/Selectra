@@ -25,7 +25,7 @@
     antiDebugger: false,
     scrollbar: false,
     print: false,
-    antiBlur: false
+    tabActive: false
   };
 
   const nativePreventDefault = Event.prototype.preventDefault;
@@ -51,7 +51,7 @@
   let pagePrint = null; // the page's own window.print while the native one stands in for it (Print Unlock)
   // A form's controls show up as properties of the form: with a control named "closest", form.closest is that control and not a function (and a page can replace the method too).
   // The element is asked with the native method, and a failure is "no match", so that the page's own call of preventDefault() never throws because of this script.
-  const closestOf = (element, selector) => { try { return nativeClosest.call(element, selector); } catch { return null; } };
+  const closestOf = (element, selector) => { try { return callWith(nativeClosest, element, selector); } catch { return null; } };
 
   // ─── Primordials ───
   // The calls this script depends on are taken now, before any page script can replace them.
@@ -63,8 +63,29 @@
   const mapGet = uncurryThis(Map.prototype.get);
   const mapSet = uncurryThis(Map.prototype.set);
   const mapDelete = uncurryThis(Map.prototype.delete);
+  const mapHas = uncurryThis(Map.prototype.has);
+  const mapClear = uncurryThis(Map.prototype.clear);
+  const setAdd = uncurryThis(Set.prototype.add);
+  const setClear = uncurryThis(Set.prototype.clear);
   const stringIncludes = uncurryThis(String.prototype.includes);
+  const stringIndexOf = uncurryThis(String.prototype.indexOf);
+  const arrayIncludes = uncurryThis(Array.prototype.includes);
+  const arraySome = uncurryThis(Array.prototype.some);
+  const arrayFilter = uncurryThis(Array.prototype.filter);
   const toPrimitiveString = String; // the one the page cannot replace later
+  // Everything the hooks call at run time is a copy taken here: a page can replace Function.prototype.call and apply, Object.defineProperty, the Map
+  // constructors and the like, and a hook that looked them up again would throw into the page's own calls (addEventListener, setTimeout, ...).
+  const callWith = (fn, thisArg, ...args) => reflectApply(fn, thisArg, args); // fn.call(thisArg, ...args) without a lookup of Function.prototype.call
+  const stringToLowerCase = uncurryThis(String.prototype.toLowerCase);
+  const stringTrim = uncurryThis(String.prototype.trim);
+  const objectDefineProperty = Object.defineProperty;
+  const objectGetOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
+  const objectGetPrototypeOf = Object.getPrototypeOf;
+  const NativeProxy = Proxy;
+  const NativeMap = Map;
+  const NativeWeakMap = WeakMap;
+  const NativeSet = Set;
+  const NativeWeakRef = WeakRef;
   const nativePostMessage = window.postMessage;
 
   // The private bridge to the content script (see the end of this file).
@@ -72,15 +93,16 @@
   let established = false;
 
   // ─── Patched functions look native ───
-  // Page code (bot detection, anti-cheat, hardened runtimes) compares functions with what the browser ships: toString(), name and length.
+  // Some page code (frameworks, polyfill loaders, hardened runtimes) checks whether a built-in is genuine by comparing it with what the browser
+  // ships: toString(), name and length. A wrapper that fails that check makes such a page stop working, so the wrappers answer like the natives.
   // Every patched function is registered here together with the native it replaces.
-  const nativeSources = new WeakMap();
+  const nativeSources = new NativeWeakMap();
   const disguise = (wrapper, original) => {
     try {
       if (typeof wrapper !== 'function' || typeof original !== 'function') return wrapper;
-      weakMapSet(nativeSources, wrapper, nativeFunctionToString.call(original));
-      Object.defineProperty(wrapper, 'name', { value: original.name, configurable: true });
-      Object.defineProperty(wrapper, 'length', { value: original.length, configurable: true });
+      weakMapSet(nativeSources, wrapper, callWith(nativeFunctionToString, original));
+      objectDefineProperty(wrapper, 'name', { value: original.name, configurable: true });
+      objectDefineProperty(wrapper, 'length', { value: original.length, configurable: true });
     } catch {}
     return wrapper;
   };
@@ -89,15 +111,15 @@
     return disguised !== undefined ? disguised : reflectApply(nativeFunctionToString, this, []);
   };
   try {
-    weakMapSet(nativeSources, maskedToString, nativeFunctionToString.call(nativeFunctionToString));
-    Object.defineProperty(nativeFunctionPrototype, 'toString', { value: maskedToString, writable: true, configurable: true, enumerable: false });
+    weakMapSet(nativeSources, maskedToString, callWith(nativeFunctionToString, nativeFunctionToString));
+    objectDefineProperty(nativeFunctionPrototype, 'toString', { value: maskedToString, writable: true, configurable: true, enumerable: false });
   } catch {}
 
   // True once content.js has delivered the first SET_STATE. Page scripts that run before
   // that moment cannot be judged against the user's settings yet (see timer hooks below).
   let stateReceived = false;
 
-  const originalGlobals = new Map();
+  const originalGlobals = new NativeMap();
   let dialogOriginals = null;
   let guardCleanups = [];
 
@@ -108,7 +130,7 @@
   const INTERACTIVE_SELECTOR = 'a[href], button, input, select, textarea, label, summary, option, canvas, video, audio, iframe, embed, object, svg, [contenteditable]:not([contenteditable="false"]), [draggable="true"], [role="button"], [role="slider"], [role="scrollbar"], [role="tab"], [role="menuitem"], [role="textbox"], [role="spinbutton"], [role="separator"], [role="option"], [role="switch"], [role="checkbox"], [role="combobox"]';
   const isPlainTextTarget = (target) => target instanceof Element && closestOf(target, INTERACTIVE_SELECTOR) === null;
   const isGlobalTarget = (target) => target === window || target === document || target === document.documentElement || target === document.body;
-  const cancelsSelection = (event) => state.copy && !!event && event.button === 0 && isPlainTextTarget(event.target);
+  const cancelsSelection = (event) => state.copy && !!event && event.button === 0 && isPlainTextTarget(deepTarget(event));
 
   // ─── Surfaces the page itself owns ───
   // Editors and drawing tools handle copy, cut, keys, the wheel and the right button themselves, and cancel the browser's default to do it (a code
@@ -128,11 +150,23 @@
     return !!target && closestOf(target, selector) !== null;
   };
   const DEV_KEYS = ['i', 'j', 'c', 'k', 'e'];
+  // The letter a shortcut means, whatever the layout: the character itself when it is a Latin letter (QWERTY, AZERTY, Dvorak: Ctrl+C is the key that types "c"),
+  // else the physical key (a Russian or Greek layout types "с", and Option on a Mac turns a letter into a symbol: the shortcut is still the key marked C).
+  const shortcutLetter = (event) => {
+    const key = stringToLowerCase(toPrimitiveString(event.key || ''));
+    if (key.length === 1 && key >= 'a' && key <= 'z') return key;
+    const code = toPrimitiveString(event.code || '');
+    if (code.length === 4 && code[0] === 'K' && code[1] === 'e' && code[2] === 'y') return stringToLowerCase(code[3]); // "KeyC" (indexing, not a method the page could replace)
+    return key;
+  };
   const shortcutKind = (event) => {
-    const key = String(event.key || '').toLowerCase();
-    const ctrl = event.ctrlKey || event.metaKey;
-    if (key === 'f12' || (ctrl && (key === 'u' || (event.shiftKey && DEV_KEYS.includes(key))))) return 'dev';
-    if (key === 'f5' || (ctrl && ['s', 'c', 'a', 'x', 'v', 'p', 'r'].includes(key))) return 'app';
+    const key = shortcutLetter(event);
+    // Ctrl or Cmd, but not with Alt: no browser shortcut has Alt in it (except Cmd+Option on a Mac, below), and AltGr on Windows and Linux is Ctrl and Alt together
+    // (the keys it types, a Polish ć or ú, are not Ctrl+C or Ctrl+U)
+    const ctrl = (event.ctrlKey || event.metaKey) && !event.altKey;
+    const macDev = event.metaKey && event.altKey && arrayIncludes(['i', 'j', 'c', 'u'], key); // Cmd+Option+I, J, C (DevTools) and U (the source) on a Mac
+    if (key === 'f12' || macDev || (ctrl && (key === 'u' || (event.shiftKey && arrayIncludes(DEV_KEYS, key))))) return 'dev';
+    if (key === 'f5' || (ctrl && arrayIncludes(['s', 'c', 'a', 'x', 'v', 'p', 'r'], key))) return 'app';
     return null;
   };
   // Does the page keep this event, whatever the settings say?
@@ -155,7 +189,7 @@
   // ─── 1. Hook Event.prototype.preventDefault ───
   // What a refusal is reported as (the kind of event only, never its content), at most every two seconds per kind: the content script keeps it as
   // evidence of the barrier, which the unlocker would otherwise hide.
-  const ignoredAt = new Map();
+  const ignoredAt = new NativeMap();
   const noteIgnored = (kind) => {
     if (!established || !mainPort) return;
     const now = performance.now();
@@ -165,9 +199,9 @@
   };
 
   Event.prototype.preventDefault = function () {
-    const type = this.type ? String(this.type).toLowerCase() : '';
+    const type = this.type ? toPrimitiveString(this.type) : ''; // event names are case sensitive: a page's own "Copy" is not the browser's "copy"
 
-    if (state.copy && type === 'mousedown' && this.button === 0 && isGlobalTarget(this.currentTarget) && isPlainTextTarget(this.target)) {
+    if (state.copy && type === 'mousedown' && this.button === 0 && isGlobalTarget(this.currentTarget) && isPlainTextTarget(deepTarget(this))) {
       noteIgnored('selectstart');
       return; // a page-wide mousedown handler must not stop text selection from starting
     }
@@ -198,9 +232,9 @@
     }
 
     if (state.scrollbar && (type === 'keydown' || type === 'keyup')) {
-      const key = String(this.key || '').toLowerCase();
-      if (['arrowdown', 'arrowup', 'pagedown', 'pageup', 'home', 'end', ' '].includes(key)) {
-        const target = this.target;
+      const key = stringToLowerCase(toPrimitiveString(this.key || ''));
+      if (arrayIncludes(['arrowdown', 'arrowup', 'pagedown', 'pageup', 'home', 'end', ' '], key)) {
+        const target = deepTarget(this); // (a field inside a shadow tree: this.target is its host here)
         if (!(target instanceof Element && closestOf(target, 'input, textarea, select, [contenteditable]:not([contenteditable="false"])'))) {
           return; // Ignore website canceling keyboard scroll
         }
@@ -222,7 +256,7 @@
   // listener -> EventTarget -> Map<"type:capture", wrappedFn>. The target level matters: the same
   // function is routinely attached to several elements, and each (target, type, capture) needs its
   // own wrapper so that removeEventListener on one target cannot orphan the wrapper on another.
-  const wrappedListenerRegistry = new WeakMap();
+  const wrappedListenerRegistry = new NativeWeakMap();
 
   const isObjectLike = (value) => (typeof value === 'object' && value !== null) || typeof value === 'function';
   // a listener is a function, or an object with a handleEvent() method
@@ -236,13 +270,13 @@
     let perTarget = weakMapGet(wrappedListenerRegistry, listener);
     if (!perTarget) {
       if (!create) return null;
-      perTarget = new WeakMap();
+      perTarget = new NativeWeakMap();
       weakMapSet(wrappedListenerRegistry, listener, perTarget);
     }
     let perKey = weakMapGet(perTarget, target);
     if (!perKey) {
       if (!create) return null;
-      perKey = new Map();
+      perKey = new NativeMap();
       weakMapSet(perTarget, target, perKey);
     }
     return perKey;
@@ -264,7 +298,7 @@
       case 'beforeprint':
         return state.print;
       case 'visibilitychange': case 'blur':
-        return state.antiBlur;
+        return state.tabActive;
       case 'keydown': case 'keyup': case 'keypress': {
         if (!state.keyboard || !event) return false;
         const kind = shortcutKind(event);
@@ -277,16 +311,16 @@
 
   EventTarget.prototype.addEventListener = function (type, listener, options) {
     if (typeof type === 'string' && isListener(listener) && isObjectLike(this)) {
-      const t = type.toLowerCase();
+      const t = type; // the browser matches event names exactly, so does this hook
       const isRightClick = t === 'contextmenu' || t === 'mousedown' || t === 'pointerdown' || t === 'pointerup';
       const isCopy = t === 'copy' || t === 'cut' || t === 'selectstart';
       const isDrag = t === 'dragstart';
       const isKey = t === 'keydown' || t === 'keyup' || t === 'keypress';
       const isScroll = t === 'wheel' || t === 'touchmove';
       const isPrint = t === 'beforeprint';
-      const isAntiBlur = t === 'visibilitychange' || (t === 'blur' && (this === window || this === document));
+      const isTabWatch = t === 'visibilitychange' || (t === 'blur' && (this === window || this === document));
 
-      if (isRightClick || isCopy || isDrag || isKey || isScroll || isPrint || isAntiBlur) {
+      if (isRightClick || isCopy || isDrag || isKey || isScroll || isPrint || isTabWatch) {
         const capture = getCaptureFlag(options);
         const mapKey = `${t}:${capture}`;
         const perListener = getWrapperMap(listener, this, true);
@@ -299,56 +333,74 @@
             if (skippedByState(t, event)) return;
             if (once) { // `once` is kept by hand: the browser would use up a listener that was only SKIPPED
               try {
-                nativeRemoveEventListener.call(this, type, wrappedListener, capture);
+                callWith(nativeRemoveEventListener, this, type, wrappedListener, capture);
                 mapDelete(perListener, mapKey);
               } catch {}
             }
             return typeof listener === 'function' ? reflectApply(listener, this, arguments) : reflectApply(listener.handleEvent, listener, arguments);
           };
           mapSet(perListener, mapKey, wrappedListener);
+          // The browser drops a listener whose signal is aborted without telling this map. A wrapper left behind would still carry its `once`
+          // when the page adds the same function again without one, and would remove itself after the first event.
+          const signal = options && typeof options === 'object' ? options.signal : null;
+          if (signal && typeof signal === 'object') {
+            try {
+              if (signal.aborted) mapDelete(perListener, mapKey);
+              else callWith(nativeAddEventListener, signal, 'abort', () => { if (mapGet(perListener, mapKey) === wrappedListener) mapDelete(perListener, mapKey); }, { once: true });
+            } catch {}
+          }
         }
 
-        return nativeAddEventListener.call(this, type, wrappedListener, once ? { ...options, once: false } : options);
+        return callWith(nativeAddEventListener, this, type, wrappedListener, once ? { ...options, once: false } : options);
       }
     }
-    return nativeAddEventListener.call(this, type, listener, options);
+    return callWith(nativeAddEventListener, this, type, listener, options);
   };
 
   // ─── 2b. Hook EventTarget.prototype.removeEventListener to match ───
   EventTarget.prototype.removeEventListener = function (type, listener, options) {
     if (typeof type === 'string' && isObjectLike(listener) && isObjectLike(this)) {
-      const t = type.toLowerCase();
+      const t = type;
       const mapKey = `${t}:${getCaptureFlag(options)}`;
       const perListener = getWrapperMap(listener, this, false);
       const wrappedListener = perListener ? mapGet(perListener, mapKey) : undefined;
       if (wrappedListener) {
         mapDelete(perListener, mapKey);
-        return nativeRemoveEventListener.call(this, type, wrappedListener, options);
+        return callWith(nativeRemoveEventListener, this, type, wrappedListener, options);
       }
     }
-    return nativeRemoveEventListener.call(this, type, listener, options);
+    return callWith(nativeRemoveEventListener, this, type, listener, options);
   };
 
   // ─── 3. Anti-Clipboard Poisoning (Pano Koruması) ───
   // Prevents sites from appending "Read more at:", "Kaynak: ..." or replacing user copy content
+  let copyEventTarget = null; // where the browser's last copy or cut event went (set by noteClipboardEvent below)
   function isTamperedClipboardText(selected, data) {
-    if (!selected || selected.trim().length === 0 || typeof data !== 'string') return false;
+    if (!selected || stringTrim(selected).length === 0 || typeof data !== 'string') return false;
     // A "Copy link" / "Copy code" button writes its own text through a copy event while some page text happens to be selected: that is the
     // button doing its job, not poisoning. (The focus is on the button after the click; a user's Ctrl+C has it on the page.)
     const active = document.activeElement;
     if (active && closestOf(active, 'button, [role="button"], a[href], summary')) return false;
+    // An editor (a code editor, a rich-text box, a form field) writes the text of its own buffer: a line copied without a selection, lines that are not
+    // drawn at the moment. That is not what the browser calls "selected", and cutting it down to that would damage what the person copied. The copy event's
+    // target, the focused element and the selection say where the copy happens.
+    const anchor = window.getSelection()?.anchorNode;
+    const places = [copyEventTarget, active, anchor instanceof Element ? anchor : anchor && anchor.parentElement];
+    if (arraySome(places, (place) => place instanceof Element && within(place, EDITOR_SURFACE))) return false;
     if (data === selected) return false;
 
-    const lowerData = data.toLowerCase();
+    const lowerData = stringToLowerCase(data);
     const spamIndicators = [
       'http://', 'https://', '©', 'copyright', 'kaynak', 'read more', 'devamını oku',
       'tüm hakları', 'all rights', 'quelle:', 'source:', 'lire la suite', 'fuente:',
       'kopyalamak yasak', 'kopyalayamaz', 'copy disabled', 'cannot copy'
     ];
 
-    const hasSpamPattern = spamIndicators.some(indicator => lowerData.includes(indicator));
+    // an indicator counts only when it is NEW: a page that copies a selection which itself holds an address or the word "source" has not added it
+    const lowerSelected = stringToLowerCase(selected);
+    const hasSpamPattern = arraySome(spamIndicators, (indicator) => stringIncludes(lowerData, indicator) && !stringIncludes(lowerSelected, indicator));
     const isAppendedWithExtra = data.length > selected.length + 10;
-    const strippedOriginal = !data.includes(selected.trim());
+    const strippedOriginal = !stringIncludes(data, stringTrim(selected));
 
     return hasSpamPattern || isAppendedWithExtra || (strippedOriginal && selected.length > 5);
   }
@@ -363,13 +415,14 @@
   const noteClipboardEvent = (event) => {
     if (!event.isTrusted) return; // a page can dispatch copy events itself; only the browser's own count
     activeClipboardData = event.clipboardData || null;
+    copyEventTarget = deepTarget(event);
     clipboardWindowEnd = performance.now() + CLIPBOARD_EVENT_WINDOW_MS;
-    nativeSetTimeout.call(window, () => {
+    callWith(nativeSetTimeout, window, () => {
       if (performance.now() >= clipboardWindowEnd) activeClipboardData = null;
     }, CLIPBOARD_EVENT_WINDOW_MS + 20);
   };
-  nativeAddEventListener.call(window, 'copy', noteClipboardEvent, true);
-  nativeAddEventListener.call(window, 'cut', noteClipboardEvent, true);
+  callWith(nativeAddEventListener, window, 'copy', noteClipboardEvent, true);
+  callWith(nativeAddEventListener, window, 'cut', noteClipboardEvent, true);
 
   const inClipboardEvent = () => performance.now() < clipboardWindowEnd;
 
@@ -378,14 +431,14 @@
       if (
         state.clipboard &&
         this === activeClipboardData &&
-        typeof format === 'string' && format.toLowerCase() === 'text/plain'
+        typeof format === 'string' && stringToLowerCase(format) === 'text/plain'
       ) {
         const selected = window.getSelection()?.toString();
         if (isTamperedClipboardText(selected, data)) {
-          return nativeSetData.call(this, format, selected);
+          return callWith(nativeSetData, this, format, selected);
         }
       }
-      return nativeSetData.apply(this, arguments);
+      return reflectApply(nativeSetData, this, arguments);
     };
   } catch {}
 
@@ -397,10 +450,10 @@
         if (state.clipboard && inClipboardEvent() && typeof text === 'string') {
           const selected = window.getSelection()?.toString();
           if (isTamperedClipboardText(selected, text)) {
-            return nativeWriteText.call(this, selected);
+            return callWith(nativeWriteText, this, selected);
           }
         }
-        return nativeWriteText.apply(this, arguments);
+        return reflectApply(nativeWriteText, this, arguments);
       };
       disguise(targetObj.writeText, nativeWriteText);
     };
@@ -408,7 +461,9 @@
     if (window.Clipboard && window.Clipboard.prototype) {
       hookWriteText(window.Clipboard.prototype);
     }
-    if (navigator.clipboard) {
+    // navigator.clipboard inherits writeText from the prototype hooked above: a second wrapper around it would show the first one's code to the page
+    // (disguise() reads the source of what it wraps) and add an own property no browser has. Only an object that does not inherit it is hooked.
+    if (navigator.clipboard && !(window.Clipboard && window.Clipboard.prototype && navigator.clipboard.writeText === window.Clipboard.prototype.writeText)) {
       hookWriteText(navigator.clipboard);
     }
   } catch {}
@@ -434,7 +489,7 @@
             if (!(inEditor(this.anchorNode) || inEditor(this.focusNode) || inEditor(target))) return;
           }
         }
-        return nativeMethod.apply(this, arguments);
+        return reflectApply(nativeMethod, this, arguments);
       };
     };
     guardSelectionMethod('removeAllRanges', nativeRemoveAllRanges, null);
@@ -446,6 +501,44 @@
   } catch {}
 
   // ─── 5. Anti-Debugger & Anti-DevTools Protection ───
+  // Does this source hold a debugger STATEMENT? The word alone is not one ("open in debugger", a comment, debuggerAttached, a name in a template). A small scanner
+  // goes over the source and skips comments, strings and templates; what is left is code, and in code `debugger` is a reserved word: it is the statement wherever it
+  // stands (after nothing, ";", "{", ")", else, do, a comment), except as a property (x.debugger) or a key ({ debugger: 1 }). Scanned by hand: a page can replace
+  // RegExp.prototype.exec, and what is checked here must be what the browser compiles.
+  const isWordChar = (c) => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '_' || c === '$';
+  const hasDebuggerStatement = (src) => {
+    const n = src.length;
+    let i = 0;
+    let prev = ''; // the last character of code (not blank, not in a comment or a string)
+    while (i < n) {
+      const c = src[i];
+      if (c === '/' && src[i + 1] === '/') { i += 2; while (i < n && src[i] !== '\n' && src[i] !== '\r') i++; continue; }
+      if (c === '/' && src[i + 1] === '*') { i += 2; while (i < n && !(src[i] === '*' && src[i + 1] === '/')) i++; i += 2; continue; }
+      if (c === '"' || c === "'" || c === '`') {
+        i++;
+        while (i < n && src[i] !== c) { if (src[i] === '\\') i++; i++; }
+        i++;
+        prev = c;
+        continue;
+      }
+      if (isWordChar(c)) {
+        let j = i;
+        while (j < n && isWordChar(src[j])) j++;
+        if (j - i === 8 && src[i] === 'd' && src[i + 1] === 'e' && src[i + 2] === 'b' && src[i + 3] === 'u' && src[i + 4] === 'g' && src[i + 5] === 'g' && src[i + 6] === 'e' && src[i + 7] === 'r' && prev !== '.') {
+          let k = j;
+          while (k < n && (src[k] === ' ' || src[k] === '\t' || src[k] === '\n' || src[k] === '\r')) k++;
+          if (src[k] !== ':') return true; // (a key of an object is not a statement)
+        }
+        i = j;
+        prev = 'a';
+        continue;
+      }
+      if (c !== ' ' && c !== '\t' && c !== '\n' && c !== '\r') prev = c;
+      i++;
+    }
+    return false;
+  };
+
   // Neutralizes infinite debugger loops built on Function / .constructor, setInterval and setTimeout.
   // window.eval is deliberately NOT wrapped: replacing it turns every direct eval() in page code into
   // an indirect (global-scope) eval and breaks sites even when every feature is off.
@@ -470,11 +563,11 @@
       if (!state.antiDebugger) return run(args);
       let strings;
       try { strings = sourcesOf(args); } catch { return run(args); } // an argument that cannot become a string (a Symbol): the browser raises its own error
-      for (let i = 0; i < strings.length; i++) if (stringIncludes(strings[i], 'debugger')) return standIn;
+      for (let i = 0; i < strings.length; i++) if (hasDebuggerStatement(strings[i])) return standIn;
       return run(strings);
     };
     // The stand-in is a no-op of the same kind as what the page asked for (a generator function must still give a generator).
-    const guardConstructor = (nativeCtor, standIn) => new Proxy(nativeCtor, {
+    const guardConstructor = (nativeCtor, standIn) => new NativeProxy(nativeCtor, {
       construct(target, args, newTarget) {
         return runGuarded(args, standIn, (usable) => reflectConstruct(target, usable, newTarget));
       },
@@ -483,20 +576,20 @@
       }
     });
     const functionProxy = guardConstructor(nativeFunction, function () {});
-    weakMapSet(nativeSources, functionProxy, nativeFunctionToString.call(nativeFunction));
+    weakMapSet(nativeSources, functionProxy, callWith(nativeFunctionToString, nativeFunction));
     window.Function = functionProxy;
     // `(function () {}).constructor('debugger')` reaches Function through the prototype, not the
     // global binding, so the prototype link must point at the proxy as well.
-    Object.defineProperty(nativeFunctionPrototype, 'constructor', {
+    objectDefineProperty(nativeFunctionPrototype, 'constructor', {
       value: functionProxy, writable: true, configurable: true, enumerable: false
     });
     for (const sample of [async function () {}, function* () {}, async function* () {}]) {
       try {
-        const proto = Object.getPrototypeOf(sample);
+        const proto = objectGetPrototypeOf(sample);
         const ctor = proto.constructor;
         const proxied = guardConstructor(ctor, sample);
-        weakMapSet(nativeSources, proxied, nativeFunctionToString.call(ctor));
-        Object.defineProperty(proto, 'constructor', { value: proxied, writable: true, configurable: true, enumerable: false });
+        weakMapSet(nativeSources, proxied, callWith(nativeFunctionToString, ctor));
+        objectDefineProperty(proto, 'constructor', { value: proxied, writable: true, configurable: true, enumerable: false });
       } catch {}
     }
     } catch {}
@@ -504,11 +597,11 @@
 
   try {
     const looksLikeDebuggerTrap = (handler) => {
-      if (typeof handler === 'string') return handler.includes('debugger');
+      if (typeof handler === 'string') return hasDebuggerStatement(handler);
       if (typeof handler !== 'function') return false;
       try {
-        const src = nativeFunctionToString.call(handler);
-        return src.includes('debugger') && (src.includes('constructor') || src.includes('Function') || src.includes('eval'));
+        const src = callWith(nativeFunctionToString, handler);
+        return hasDebuggerStatement(src) && (stringIncludes(src, 'constructor') || stringIncludes(src, 'Function') || stringIncludes(src, 'eval'));
       } catch {
         return false;
       }
@@ -523,11 +616,11 @@
         // be deferred, and this extension deliberately never executes strings; it passes through untouched.
         if (typeof handler === 'function') {
           const original = handler;
-          const gated = function () { if (!state.antiDebugger) return original.apply(this, arguments); };
-          return nativeSchedule.call(self, gated, timeout, ...args);
+          const gated = function () { if (!state.antiDebugger) return reflectApply(original, this, arguments); };
+          return callWith(nativeSchedule, self, gated, timeout, ...args);
         }
       }
-      return nativeSchedule.call(self, handler, timeout, ...args);
+      return callWith(nativeSchedule, self, handler, timeout, ...args);
     };
 
     window.setInterval = function (handler, timeout, ...args) {
@@ -540,7 +633,7 @@
 
     console.clear = function () {
       if (state.antiDebugger) return;
-      return nativeConsoleClear.apply(this, arguments);
+      return reflectApply(nativeConsoleClear, this, arguments);
     };
   } catch {}
 
@@ -563,14 +656,14 @@
 
   function installProtectionGlobals() {
     for (const name of protectedGlobals) {
-      if (!originalGlobals.has(name)) {
-        originalGlobals.set(name, Object.getOwnPropertyDescriptor(window, name) || null);
+      if (!mapHas(originalGlobals, name)) {
+        mapSet(originalGlobals, name, objectGetOwnPropertyDescriptor(window, name) || null);
       }
-      const isMessage = name.includes('message') || name === 'hide_message';
+      const isMessage = stringIncludes(name, 'message') || name === 'hide_message';
       const replacement = function () { return isMessage ? false : true; };
 
       try {
-        Object.defineProperty(window, name, {
+        objectDefineProperty(window, name, {
           value: replacement,
           writable: false,
           configurable: true,
@@ -585,11 +678,11 @@
   function restoreProtectionGlobals() {
     for (const [name, descriptor] of originalGlobals) {
       try {
-        if (descriptor) Object.defineProperty(window, name, descriptor);
+        if (descriptor) objectDefineProperty(window, name, descriptor);
         else delete window[name];
       } catch {}
     }
-    originalGlobals.clear();
+    mapClear(originalGlobals);
   }
 
   // ─── 7. Clear Inline Event Handlers ───
@@ -611,22 +704,39 @@
     }
   }
 
+  // Which setting frees which handler: a handler is taken off only while a setting that frees it is on (Reading Clarity or Scroll Restoration on its
+  // own touches none), and the mousedown and key handlers of a control the page works with (a toolbar button that keeps the focus in an editor, a
+  // field that swallows Enter) stay: those are the page's own, like the mousedown handlers of a slider that the cancelsSelection rule above leaves.
+  const INLINE_PROP_SETTINGS = {
+    oncontextmenu: ['rightClick'],
+    oncopy: ['copy'], oncut: ['copy'], onselectstart: ['copy'],
+    onmousedown: ['copy', 'rightClick', 'dragDrop'],
+    ondragstart: ['dragDrop'],
+    onkeydown: ['keyboard', 'copy'],
+    onbeforeprint: ['print']
+  };
+  const INLINE_PROPS_OF_CONTROLS = ['onmousedown', 'onkeydown'];
+  const WORKING_CONTROL = 'button, input, select, textarea, summary, option, [role="button"], [role="slider"], [role="scrollbar"], [role="tab"], [role="menuitem"], [role="textbox"], [role="spinbutton"], [role="combobox"], [role="checkbox"], [role="switch"], [role="option"], [contenteditable]:not([contenteditable="false"])';
+  const activeInlineProps = () => arrayFilter(INLINE_BLOCKER_PROPS, (prop) => arraySome(INLINE_PROP_SETTINGS[prop], (setting) => state[setting]));
+
   function sweepInlineHandlers(target) {
-    for (const prop of INLINE_BLOCKER_PROPS) {
+    const isControl = target instanceof Element && target !== document.documentElement && target !== document.body && within(target, WORKING_CONTROL);
+    for (const prop of activeInlineProps()) {
+      if (isControl && arrayIncludes(INLINE_PROPS_OF_CONTROLS, prop)) continue;
       try {
         const fn = target[prop];
         if (typeof fn !== 'function') continue;
-        const source = nativeFunctionToString.call(fn).toLowerCase();
+        const source = stringToLowerCase(callWith(nativeFunctionToString, fn));
         if (
-          source.includes('wpcp') ||
-          source.includes('wccp') ||
-          source.includes('nocontext') ||
-          source.includes('disable_copy') ||
-          source.includes('disableselection') ||
-          source.includes('preventdefault') ||
-          source.includes('return false')
+          stringIncludes(source, 'wpcp') ||
+          stringIncludes(source, 'wccp') ||
+          stringIncludes(source, 'nocontext') ||
+          stringIncludes(source, 'disable_copy') ||
+          stringIncludes(source, 'disableselection') ||
+          stringIncludes(source, 'preventdefault') ||
+          stringIncludes(source, 'return false')
         ) {
-          sweptHandlers.push({ ref: new WeakRef(target), prop, fn });
+          sweptHandlers.push({ ref: new NativeWeakRef(target), prop, fn });
           if (sweptHandlers.length > 600) sweptHandlers.shift();
           target[prop] = null;
         }
@@ -646,30 +756,29 @@
   // Property handlers (document.onmousedown = function () { return false }) are assigned whenever the page likes: at load,
   // late, or over and over again. A one-time sweep misses all but the first, so the assignment itself is intercepted:
   // the page's own function still runs (it may do real work), only its "return false" is not allowed to stop a selection.
-  const pageMouseDownHandlers = new WeakMap(); // our wrapper -> the page's own function
+  const pageMouseDownHandlers = new NativeWeakMap(); // our wrapper -> the page's own function
   function hookMouseDownProperty(target, appliesTo) {
     let owner = target;
     let descriptor = null;
-    while (owner && !(descriptor = Object.getOwnPropertyDescriptor(owner, 'onmousedown'))) owner = Object.getPrototypeOf(owner);
+    while (owner && !(descriptor = objectGetOwnPropertyDescriptor(owner, 'onmousedown'))) owner = objectGetPrototypeOf(owner);
     if (!descriptor || typeof descriptor.get !== 'function' || typeof descriptor.set !== 'function') return;
     try {
-      Object.defineProperty(target, 'onmousedown', {
-        configurable: true,
-        enumerable: descriptor.enumerable,
-        get() {
-          const value = descriptor.get.call(this);
-          return pageMouseDownHandlers.get(value) || value; // the page reads back its own function
-        },
-        set(handler) {
-          if (typeof handler !== 'function' || !appliesTo(this)) { descriptor.set.call(this, handler); return; }
-          const wrapper = function (event) {
-            const result = handler.apply(this, arguments);
-            return result === false && cancelsSelection(event) ? undefined : result;
-          };
-          pageMouseDownHandlers.set(wrapper, handler);
-          descriptor.set.call(this, wrapper);
-        }
-      });
+      const getter = function () {
+        const value = callWith(descriptor.get, this);
+        return weakMapGet(pageMouseDownHandlers, value) || value; // the page reads back its own function
+      };
+      const setter = function (handler) {
+        if (typeof handler !== 'function' || !appliesTo(this)) { callWith(descriptor.set, this, handler); return; }
+        const wrapper = function (event) {
+          const result = reflectApply(handler, this, arguments);
+          return result === false && cancelsSelection(event) ? undefined : result;
+        };
+        weakMapSet(pageMouseDownHandlers, wrapper, handler);
+        callWith(descriptor.set, this, wrapper);
+      };
+      disguise(getter, descriptor.get); // like every other patched function: the browser's name, length and toString()
+      disguise(setter, descriptor.set);
+      objectDefineProperty(target, 'onmousedown', { configurable: true, enumerable: descriptor.enumerable, get: getter, set: setter });
     } catch {}
   }
   hookMouseDownProperty(window, () => true);
@@ -707,9 +816,9 @@
   function installPageGuards() {
     const cleanups = [];
     const guard = (type, shouldStop) => {
-      const handler = (event) => { if (shouldStop(event)) nativeStopImmediatePropagation.call(event); };
-      nativeAddEventListener.call(window, type, handler, true);
-      cleanups.push(() => nativeRemoveEventListener.call(window, type, handler, true));
+      const handler = (event) => { if (shouldStop(event)) callWith(nativeStopImmediatePropagation, event); };
+      callWith(nativeAddEventListener, window, type, handler, true);
+      cleanups.push(() => callWith(nativeRemoveEventListener, window, type, handler, true));
     };
 
     if (state.rightClick) {
@@ -719,6 +828,13 @@
 
     if (state.copy) {
       for (const type of ['copy', 'cut', 'selectstart']) guard(type, (event) => !pageKeeps(type, event));
+    }
+
+    if (state.tabActive) {
+      // window.onblur = fn and document.onvisibilitychange = fn are listeners as well, and they do not go through addEventListener: this guard, capturing on the window,
+      // runs before them. Only the window's and the document's own events: the blur of a field or a button is the page's business and is left alone.
+      guard('visibilitychange', () => true);
+      guard('blur', (event) => event.target === window || event.target === document);
     }
 
     guardCleanups = cleanups;
@@ -753,44 +869,42 @@
 
   // ─── 10. Anti-Blur / Tab Visibility Protection ───
   try {
-    const nativeHiddenDescriptor = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden') ||
-                                  Object.getOwnPropertyDescriptor(document, 'hidden');
-    const nativeVisibilityStateDescriptor = Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState') ||
-                                           Object.getOwnPropertyDescriptor(document, 'visibilityState');
+    const nativeHiddenDescriptor = objectGetOwnPropertyDescriptor(Document.prototype, 'hidden') ||
+                                  objectGetOwnPropertyDescriptor(document, 'hidden');
+    const nativeVisibilityStateDescriptor = objectGetOwnPropertyDescriptor(Document.prototype, 'visibilityState') ||
+                                           objectGetOwnPropertyDescriptor(document, 'visibilityState');
 
     const hiddenGetter = function () {
-      if (state.antiBlur) return false;
-      return nativeHiddenDescriptor?.get ? nativeHiddenDescriptor.get.call(this) : false;
+      if (state.tabActive) return false;
+      return nativeHiddenDescriptor?.get ? callWith(nativeHiddenDescriptor.get, this) : false;
     };
 
     const visibilityGetter = function () {
-      if (state.antiBlur) return 'visible';
-      return nativeVisibilityStateDescriptor?.get ? nativeVisibilityStateDescriptor.get.call(this) : 'visible';
+      if (state.tabActive) return 'visible';
+      return nativeVisibilityStateDescriptor?.get ? callWith(nativeVisibilityStateDescriptor.get, this) : 'visible';
     };
 
     disguise(hiddenGetter, nativeHiddenDescriptor?.get);
     disguise(visibilityGetter, nativeVisibilityStateDescriptor?.get);
 
     if (window.Document && Document.prototype) {
-      Object.defineProperty(Document.prototype, 'hidden', {
+      objectDefineProperty(Document.prototype, 'hidden', {
         get: hiddenGetter,
         configurable: true
       });
-      Object.defineProperty(Document.prototype, 'visibilityState', {
+      objectDefineProperty(Document.prototype, 'visibilityState', {
         get: visibilityGetter,
         configurable: true
       });
     }
 
-    Object.defineProperty(document, 'hidden', {
-      get: hiddenGetter,
-      configurable: true
-    });
+    // (Only the prototype: the browser gives the document no own "hidden" or "visibilityState", and a page can see the difference.)
 
-    Object.defineProperty(document, 'visibilityState', {
-      get: visibilityGetter,
-      configurable: true
-    });
+    // document.hasFocus() is the other way to ask whether the tab is in front.
+    const nativeHasFocus = Document.prototype.hasFocus;
+    const hasFocusWrapper = function () { return state.tabActive ? true : reflectApply(nativeHasFocus, this, arguments); };
+    disguise(hasFocusWrapper, nativeHasFocus);
+    objectDefineProperty(Document.prototype, 'hasFocus', { value: hasFocusWrapper, writable: true, configurable: true, enumerable: true });
   } catch {}
 
   // ─── 10b. Shadow root announcements ───
@@ -799,9 +913,9 @@
   let shadowSignalTimer = 0;
   try {
     Element.prototype.attachShadow = function () {
-      const root = nativeAttachShadow.apply(this, arguments);
+      const root = reflectApply(nativeAttachShadow, this, arguments);
       if (!shadowSignalTimer) {
-        shadowSignalTimer = nativeSetTimeout.call(window, () => {
+        shadowSignalTimer = callWith(nativeSetTimeout, window, () => {
           shadowSignalTimer = 0;
           try { if (established && mainPort) mainPort.postMessage({ type: 'shadow' }); } catch {}
         }, 40);
@@ -824,13 +938,16 @@
     if (state.antiDebugger) installConstructorGuards();
     state.scrollbar = !!next?.scrollbar;
     state.print = !!next?.print;
-    state.antiBlur = !!next?.antiBlur;
+    state.tabActive = !!next?.tabActive;
 
     removePageGuards();
 
-    if (state.rightClick || state.copy || state.clipboard || state.alert || state.dragDrop || state.keyboard || state.scrollbar || state.edit || state.print || state.antiBlur) {
-      installProtectionGlobals();
-      setInlineSweepObserver(true); // before the sweep, so a node added in between cannot slip through
+    if (state.rightClick || state.copy || state.clipboard || state.alert || state.dragDrop || state.keyboard || state.scrollbar || state.edit || state.print || state.tabActive) {
+      // the names of the copy-protection plugins' own functions: only where a setting that frees copying, the menu, the messages or the keys is on
+      if (state.rightClick || state.copy || state.alert || state.keyboard) installProtectionGlobals();
+      else restoreProtectionGlobals();
+      restoreSweptHandlers(); // what a setting that is off now had taken off comes back; the sweep below takes off what the settings on now free
+      setInlineSweepObserver(activeInlineProps().length > 0); // before the sweep, so a node added in between cannot slip through (and not at all where no setting frees an inline handler)
       cleanKnownInlineHandlers();
       installPageGuards();
     } else {
@@ -874,11 +991,11 @@
   // then forge commands with.) Nothing the page can post makes this script offer a port: the only thing that ever repeats the offer is its own
   // clock, and only while nobody has taken it (an earlier "hello" message asked for a new offer, so a page could post one, break the connection
   // that was just made and hear the new offer).
-  const pendingPorts = new Set();
+  const pendingPorts = new NativeSet();
   const connect = () => {
     const channel = new MessageChannel();
     const port = channel.port1;
-    pendingPorts.add(port);
+    setAdd(pendingPorts, port);
     port.onmessage = (event) => {
       const message = event.data;
       if (!message || typeof message !== 'object') return;
@@ -887,7 +1004,7 @@
         established = true;
         mainPort = port;
         for (const other of pendingPorts) if (other !== port) { try { other.close(); } catch {} }
-        pendingPorts.clear();
+        setClear(pendingPorts);
       } else if (port === mainPort) {
         if (message.type === 'SET_STATE') applyState(message.value || {});
         else if (message.type === 'SWEEP') cleanKnownInlineHandlers();
@@ -898,5 +1015,5 @@
   connect();
   // Both scripts start in the same task, so the first offer is always taken. Should it ever not be, it is made again later from here (the
   // earlier ones stay open until one is answered, so a slow content script is not cut off).
-  for (const delay of [400, 1500, 4000]) nativeSetTimeout.call(window, () => { if (!established) connect(); }, delay);
+  for (const delay of [400, 1500, 4000]) callWith(nativeSetTimeout, window, () => { if (!established) connect(); }, delay);
 })();

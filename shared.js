@@ -12,10 +12,11 @@
   // ─── Settings model (one definition for the popup, the service worker and the content script) ───
   const FEATURE_KEYS = [
     'rightClick', 'copy', 'clipboard', 'edit', 'alert',
-    'keyboard', 'dragDrop', 'altClick', 'print', 'scrollbar', 'antiBlur'
+    'keyboard', 'dragDrop', 'altClick', 'print', 'scrollbar', 'antiBlur', 'tabActive'
   ];
-  // What "Unlock all" switches: everything except the Page Editor (edit), which changes the page and stays an explicit choice.
-  const UNLOCK_KEYS = FEATURE_KEYS.filter((key) => key !== 'edit');
+  // What "Unlock all" switches: everything except the two that stay an explicit choice: the Page Editor (edit) changes the page, and Tab Always Visible
+  // (tabActive) makes a page believe that its tab is visible and focused, so that an exam page or a session timer can no longer tell.
+  const UNLOCK_KEYS = FEATURE_KEYS.filter((key) => key !== 'edit' && key !== 'tabActive');
   // What never reaches a frame of ANOTHER site (a payment form, a sign-in box, an ad): they change what the page does, not only what it allows.
   const TOP_ONLY_KEYS = ['edit', 'alert'];
   const GLOBAL_SETTINGS_KEY = 'settings_global';
@@ -95,7 +96,33 @@
     id: ['co', 'or', 'go', 'ac', 'web', 'sch'],
     th: ['co', 'or', 'go', 'ac', 'in'],
     ae: ['co', 'com', 'net', 'org', 'gov', 'ac'],
-    sa: ['com', 'net', 'org', 'gov', 'edu']
+    sa: ['com', 'net', 'org', 'gov', 'edu'],
+    // registries whose government and institution labels are public suffixes too (a.gouv.fr and b.gouv.fr are two ministries, not one site)
+    fr: ['gouv', 'asso', 'com', 'tm', 'nom', 'prd', 'presse', 'cci', 'avocat', 'notaires', 'port', 'aeroport', 'veterinaire', 'pharmacien'],
+    at: ['co', 'or', 'gv', 'ac', 'priv'],
+    be: ['ac'],
+    it: ['gov', 'edu'],
+    ca: ['gc', 'ab', 'bc', 'mb', 'nb', 'nf', 'nl', 'ns', 'nt', 'nu', 'on', 'pe', 'qc', 'sk', 'yk'],
+    cl: ['gob', 'gov', 'co'],
+    pe: ['gob', 'com', 'org', 'net', 'edu', 'mil', 'nom'],
+    co: ['com', 'org', 'net', 'gov', 'edu', 'mil', 'nom'],
+    ve: ['com', 'co', 'net', 'org', 'gob', 'gov', 'edu', 'mil', 'web', 'info'],
+    uy: ['com', 'net', 'org', 'edu', 'gub', 'mil'],
+    ec: ['com', 'net', 'org', 'edu', 'gob', 'gov', 'mil', 'fin', 'med', 'pro', 'info'],
+    tw: ['com', 'org', 'net', 'edu', 'gov', 'idv', 'mil', 'game', 'ebiz', 'club'],
+    hk: ['com', 'org', 'net', 'edu', 'gov', 'idv'],
+    sg: ['com', 'org', 'net', 'edu', 'gov', 'per'],
+    my: ['com', 'org', 'net', 'edu', 'gov', 'mil', 'name'],
+    ph: ['com', 'org', 'net', 'edu', 'gov', 'mil', 'ngo'],
+    vn: ['com', 'net', 'org', 'edu', 'gov', 'int', 'ac', 'biz', 'info', 'name', 'pro', 'health'],
+    pk: ['com', 'net', 'org', 'edu', 'gov', 'fam', 'biz', 'web'],
+    ng: ['com', 'org', 'gov', 'edu', 'net', 'sch', 'name', 'mobi', 'mil'],
+    ke: ['co', 'or', 'go', 'ac', 'ne', 'sc', 'me', 'mobi', 'info'],
+    eg: ['com', 'edu', 'eun', 'gov', 'mil', 'name', 'net', 'org', 'sci'],
+    pt: ['com', 'org', 'gov', 'edu', 'net', 'int', 'nome', 'publ'],
+    gr: ['com', 'edu', 'net', 'org', 'gov', 'mil', 'mod'],
+    ro: ['com', 'org', 'tm', 'nt', 'nom', 'info', 'rec', 'arts', 'firm', 'store', 'www'],
+    ru: ['com', 'net', 'org', 'pp', 'msk', 'spb']
   };
 
   // Services where every customer gets a sub-domain of the same registrable domain: alice.github.io and mallory.github.io are different
@@ -108,6 +135,76 @@
     'wixsite.com', 'weebly.com', 'webflow.io', 'notion.site', 'carrd.co', 'readthedocs.io', 's3.amazonaws.com', 'elasticbeanstalk.com',
     'ngrok.io', 'ngrok-free.app', 'trycloudflare.com', 'duckdns.org', 'neocities.org', 'itch.io', 'tumblr.com'
   ]);
+
+  // ─── Host names for people ───
+
+  /** RFC 3492 (Punycode) decoding of one label without its "xn--"; throws on anything malformed. */
+  function punycodeDecode(input) {
+    const BASE = 36, T_MIN = 1, T_MAX = 26, SKEW = 38, DAMP = 700, MAX_INT = 0x7FFFFFFF; // (the reference code's own limit: nothing may grow past it)
+    const output = [];
+    let basic = input.lastIndexOf('-');
+    if (basic < 0) basic = 0;
+    for (let j = 0; j < basic; j++) {
+      if (input.charCodeAt(j) >= 0x80) throw new Error('not punycode');
+      output.push(input.charCodeAt(j));
+    }
+    let n = 128, i = 0, bias = 72;
+    for (let index = basic > 0 ? basic + 1 : 0; index < input.length;) {
+      const oldi = i;
+      for (let w = 1, k = BASE; ; k += BASE) {
+        if (index >= input.length) throw new Error('not punycode');
+        const cp = input.charCodeAt(index++);
+        // 0-9 are 26-35, A-Z and a-z are 0-25; any other character (an underscore, a "!") is not a digit at all
+        const digit = cp >= 48 && cp <= 57 ? cp - 22 : cp >= 65 && cp <= 90 ? cp - 65 : cp >= 97 && cp <= 122 ? cp - 97 : BASE;
+        if (digit >= BASE) throw new Error('not punycode');
+        if (digit > Math.floor((MAX_INT - i) / w)) throw new Error('overflow'); // a long run of the largest digit made w and i infinite and the loop below endless
+        i += digit * w;
+        const t = k <= bias ? T_MIN : k >= bias + T_MAX ? T_MAX : k - bias;
+        if (digit < t) break;
+        if (w > Math.floor(MAX_INT / (BASE - t))) throw new Error('overflow');
+        w *= BASE - t;
+      }
+      const length = output.length + 1;
+      let delta = i - oldi;
+      delta = oldi === 0 ? Math.floor(delta / DAMP) : Math.floor(delta / 2);
+      delta += Math.floor(delta / length);
+      let k = 0;
+      while (delta > ((BASE - T_MIN) * T_MAX) >> 1) { delta = Math.floor(delta / (BASE - T_MIN)); k += BASE; }
+      bias = k + Math.floor(((BASE - T_MIN + 1) * delta) / (delta + SKEW));
+      if (Math.floor(i / length) > MAX_INT - n) throw new Error('overflow');
+      n += Math.floor(i / length);
+      i %= length;
+      if (n > 0x10FFFF || (n >= 0xD800 && n <= 0xDFFF)) throw new Error('not punycode');
+      output.splice(i++, 0, n);
+    }
+    // an A-label has to hold something that is not ASCII: "xn--paypal-" is not the word "paypal" (a browser does not write it as one either)
+    if (!output.some((c) => c >= 0x80)) throw new Error('not punycode');
+    return String.fromCodePoint(...output);
+  }
+
+  /**
+   * A host name as a person writes it: "xn--mnchen-3ya.de" is "münchen.de". Only labels of the Latin script are written out (Turkish, German, French
+   * and the like); a label of another script stays as the address, because Cyrillic or Greek letters that look like Latin ones are how the look-alike
+   * of a known site is made, and a browser shows those as xn-- as well. Display only: addresses, keys and reports keep the exact host.
+   */
+  function hostToUnicode(host) {
+    if (typeof host !== 'string') return '';
+    if (!/(?:^|\.)xn--/i.test(host) || host.includes(':') || host.startsWith('[')) return host;
+    return host.split('.').map((label) => {
+      if (!/^xn--./i.test(label) || label.length > 63) return label; // (63 is the longest label a host name can have)
+      try {
+        const written = punycodeDecode(label.slice(4).toLowerCase());
+        return /^[\p{Script=Latin}\p{N}-]+$/u.test(written) ? written : label;
+      } catch {
+        return label;
+      }
+    }).join('.');
+  }
+
+  /** A PDF: the browser's own viewer shows it and no script of ours runs in it (the popup, the toolbar badge and the menu all use this one rule). */
+  function isPdfUrl(url) {
+    try { return /\.pdf$/i.test(new URL(url).pathname); } catch { return false; }
+  }
 
   const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 
@@ -237,15 +334,90 @@
     'https://accounts.google.com/*',
     'https://login.microsoftonline.com/*',
     'https://login.live.com/*',
-    'https://appleid.apple.com/*'
+    'https://appleid.apple.com/*',
+    'https://idmsa.apple.com/*',
+    'https://giris.turkiye.gov.tr/*',
+    'https://*.iyzipay.com/*',
+    'https://*.iyzico.com/*',
+    'https://*.okta.com/*',
+    'https://*.auth0.com/*',
+    'https://*.klarna.com/*',
+    'https://*.squareup.com/*',
+    'https://*.checkout.com/*',
+    'https://*.razorpay.com/*',
+    'https://*.geetest.com/*',
+    'https://*.friendlycaptcha.com/*',
+    'https://*.captcha-delivery.com/*',
+    'https://recaptcha.google.com/*'
   ];
 
-  const EXCLUDED_MATCH_REGEXES = EXCLUDED_MATCH_PATTERNS.map((pattern) => {
+  // Chrome match patterns (scheme://host/path; "*.host" = the host and every subdomain; "*" in the path = anything) as regular expressions.
+  const compileMatchPatterns = (patterns) => patterns.map((pattern) => {
     const [, scheme, host, rest] = pattern.match(/^(\*|https?):\/\/([^/]*)(\/.*)$/);
     const esc = (s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
     const hostRe = host === '*' ? '[^/]*' : host.startsWith('*.') ? `(?:[^/]*\\.)?${esc(host.slice(2))}` : esc(host);
     return new RegExp(`^${scheme === '*' ? 'https?' : scheme}://${hostRe}${rest.split('*').map(esc).join('.*')}$`, 'i');
   });
+  const EXCLUDED_MATCH_REGEXES = compileMatchPatterns(EXCLUDED_MATCH_PATTERNS);
+
+  // Messaging sites: the page screenshot (popup buttons and menu entry) is off there, so that the extension never photographs a conversation. The other
+  // features keep working (these addresses are NOT in manifest.json exclude_matches). A dedicated messenger is listed whole; a site that is more than a
+  // messenger (Instagram, Facebook, X, LinkedIn, the front page of Discord, Gmail) only by the address of its messages.
+  const SCREENSHOT_BLOCKED_MATCH_PATTERNS = [
+    'https://web.whatsapp.com/*',
+    'https://*.instagram.com/direct*',
+    'https://web.telegram.org/*',
+    'https://*.messenger.com/*',
+    'https://*.facebook.com/messages*',
+    'https://*.discord.com/channels/*', // (also ptb. and canary.)
+    'https://*.discord.com/app*',
+    'https://app.slack.com/*',
+    'https://teams.microsoft.com/*',
+    'https://teams.live.com/*',
+    'https://teams.cloud.microsoft/*',
+    'https://web.skype.com/*',
+    'https://chat.google.com/*',
+    'https://mail.google.com/chat/*',
+    'https://mail.google.com/mail/*#chat*', // the chat inside Gmail lives in the fragment
+    'https://messages.google.com/*',
+    'https://x.com/messages*',
+    'https://x.com/i/chat*',
+    'https://twitter.com/messages*',
+    'https://*.linkedin.com/messaging*',
+    'https://web.snapchat.com/*',
+    'https://www.tiktok.com/messages*',
+    'https://app.element.io/*'
+  ];
+  const SCREENSHOT_BLOCKED_REGEXES = compileMatchPatterns(SCREENSHOT_BLOCKED_MATCH_PATTERNS);
+
+  const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp', 'svg'];
+  const FORMAT_HINT_PARAMS = ['format', 'fm', 'ext', 'type', 'f'];
+
+  /**
+   * The image extension an http(s) or data: address names ('jpeg' as 'jpg'), or '' when it names none: in its path, or in the query of a CDN that serves
+   * what it is asked for (?format=png, ?fm=webp, an optimiser's ?url=/a.webp). The one rule of the service worker (names of saved files) and of the
+   * content script (names of saved pictures, what a drag carries).
+   */
+  function imageExtensionOfUrl(url) {
+    try {
+      const known = (value) => {
+        const ext = String(value || '').toLowerCase().replace('jpeg', 'jpg');
+        return IMAGE_EXTENSIONS.includes(ext) ? ext : '';
+      };
+      if (/^data:/i.test(url)) return known((String(url).match(/^data:image\/([a-z0-9]+)/i) || [])[1]); // a picture the page drew: its type is in the address
+      const parsed = new URL(url);
+      const fromPath = known((parsed.pathname.match(/\.([a-z0-9]+)$/i) || [])[1]);
+      if (fromPath) return fromPath;
+      for (const name of FORMAT_HINT_PARAMS) {
+        const hint = known(parsed.searchParams.get(name));
+        if (hint) return hint;
+      }
+      const inner = parsed.searchParams.get('url'); // an image optimiser: /_next/image?url=%2Fhero.webp
+      return inner ? known((inner.split(/[?#]/)[0].match(/\.([a-z0-9]+)$/i) || [])[1]) : '';
+    } catch {
+      return '';
+    }
+  }
 
   /** True for the captcha, payment and sign-in addresses listed in manifest.json exclude_matches. */
   function isExcludedSensitiveUrl(url) {
@@ -317,11 +489,36 @@
     return 'widget';
   }
 
+  /**
+   * The first of the browser's preferred language tags ("tr-TR", "pt_BR", "de-AT") whose language is one of `supported` (codes such as 'tr'), or ''
+   * when none is: a browser set to "ja, tr" gets Turkish, not English because its first entry is Japanese.
+   */
+  function pickLanguage(tags, supported) {
+    if (!Array.isArray(tags) || !Array.isArray(supported)) return '';
+    for (const tag of tags) {
+      if (typeof tag !== 'string') continue;
+      const base = tag.toLowerCase().split(/[-_]/)[0];
+      if (supported.includes(base)) return base;
+    }
+    return '';
+  }
+
+  /** True for the address of a messaging site: no page screenshot there (see SCREENSHOT_BLOCKED_MATCH_PATTERNS). */
+  function isScreenshotBlockedUrl(url) {
+    if (typeof url !== 'string' || !url) return false;
+    try {
+      const normalized = new URL(url).href;
+      return SCREENSHOT_BLOCKED_REGEXES.some((re) => re.test(normalized));
+    } catch {
+      return false;
+    }
+  }
+
   return {
     FEATURE_KEYS, UNLOCK_KEYS, TOP_ONLY_KEYS, GLOBAL_SETTINGS_KEY, GLOBAL_MODE_KEY,
-    EXCLUDED_MATCH_PATTERNS,
+    EXCLUDED_MATCH_PATTERNS, SCREENSHOT_BLOCKED_MATCH_PATTERNS,
     emptySettings, normalizeSettings, countEnabled, siteKey, resolveSettings, withoutTopOnly,
-    getBaseDomain, isPrivateHost, isExcludedSensitiveUrl,
+    getBaseDomain, isPrivateHost, hostToUnicode, isPdfUrl, isExcludedSensitiveUrl, isScreenshotBlockedUrl, imageExtensionOfUrl, pickLanguage,
     pickScrollPane, classifyFloating
   };
 });

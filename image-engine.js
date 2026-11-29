@@ -8,12 +8,21 @@
   const INTERACTIVE = 'a[href], button, input, select, textarea, label, summary, video, audio, iframe, object, embed, ' +
     '[role="button"], [role="link"], [role="menuitem"], [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
 
-  // Closed roots are only reachable through chrome.dom; open ones through .shadowRoot.
+  // The elements that a shadow root can be attached to (the DOM standard's list; custom elements, which can all have one, are recognised by their name with a hyphen).
+  // By local name, which is lower case in an HTML page and in an XHTML one alike.
+  const SHADOW_HOST_TAGS = new Set(['article', 'aside', 'blockquote', 'body', 'div', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'main', 'nav', 'p', 'section', 'span']);
+
+  // Closed roots are only reachable through chrome.dom, a call that costs about 60 times what reading .shadowRoot does: an open root is read from the property, and the
+  // browser is asked only about elements that can have a root at all (an <i>, an <li>, a <path> never can).
   function getShadowRoot(el) {
     try {
-      return (chrome.dom && chrome.dom.openOrClosedShadowRoot && chrome.dom.openOrClosedShadowRoot(el)) || el.shadowRoot || null;
+      const open = el.shadowRoot;
+      if (open) return open;
+      const name = el.localName;
+      if (typeof name !== 'string' || (!SHADOW_HOST_TAGS.has(name) && !name.includes('-'))) return null;
+      return (chrome.dom && chrome.dom.openOrClosedShadowRoot && chrome.dom.openOrClosedShadowRoot(el)) || null;
     } catch {
-      return el.shadowRoot || null;
+      return null;
     }
   }
 
@@ -60,7 +69,13 @@
   function isImageLike(el) {
     const tag = el.tagName;
     if (tag === 'IMG' || tag === 'CANVAS' || tag === 'VIDEO' || tag === 'PICTURE') return true;
-    if (el instanceof SVGElement) return tag.toLowerCase() === 'svg' || tag.toLowerCase() === 'image';
+    // An SVG is a picture only where there is one to take: an <image> (an inline icon made of paths has nothing to offer, and "Download image" over every icon
+    // of a page would only ever find nothing).
+    if (el instanceof SVGElement) {
+      const name = tag.toLowerCase();
+      if (name === 'image') return true;
+      try { return name === 'svg' && !!el.querySelector('image'); } catch { return false; }
+    }
     if (tag === 'HTML' || tag === 'BODY') return false;
     try {
       const picture = (value) => /url\(|image-set\(/i.test(value || ''); // a gradient is decoration, not a picture
@@ -245,6 +260,20 @@
     for (const name of LAZY_SET_ATTRS) pushSrcset(out, img.getAttribute(name), 'lazy', display, base);
   }
 
+  // One click asks for the picture of a canvas twice (the click handler decides whether to take the click over, then the download looks again), and encoding a
+  // big canvas holds the page for a moment each time: the encoding is kept for a moment, for that one canvas at that one size, and then let go. A moment: the
+  // two looks of a click are a few milliseconds apart, and a canvas that is painted again (a slide, a chart, a drawing) must not be answered with what it showed
+  // before (the encoding was kept for 3 seconds, and a second Alt+Click inside them saved the old picture).
+  const CANVAS_REUSE_MS = 400;
+  let canvasEncoding = null;
+  function encodedCanvas(canvas) {
+    if (canvasEncoding && canvasEncoding.canvas === canvas && canvasEncoding.width === canvas.width && canvasEncoding.height === canvas.height) return canvasEncoding.url;
+    const entry = { canvas, width: canvas.width, height: canvas.height, url: canvas.toDataURL('image/png') };
+    canvasEncoding = entry;
+    setTimeout(() => { if (canvasEncoding === entry) canvasEncoding = null; }, CANVAS_REUSE_MS);
+    return entry.url;
+  }
+
   /** Every image source the topmost picture-painting element at a point offers. */
   function collectCandidates(stack) {
     const primary = (Array.isArray(stack) ? stack : [stack]).find(el => el && isImageLike(el));
@@ -256,7 +285,7 @@
     if (primary.tagName === 'IMG') {
       fromImg(primary, out);
     } else if (primary.tagName === 'CANVAS') {
-      try { out.push({ url: primary.toDataURL('image/png'), kind: 'canvas', naturalWidth: primary.width }); } catch {} // tainted: nothing to offer
+      try { out.push({ url: encodedCanvas(primary), kind: 'canvas', naturalWidth: primary.width }); } catch {} // tainted: nothing to offer
     } else if (primary.tagName === 'VIDEO') {
       if (primary.poster) pushUrl(out, primary.poster, 'poster');
     } else if (primary instanceof SVGElement) {
@@ -362,5 +391,5 @@
     return { urls: ranked.map(c => c.url), best: ranked.length ? ranked[0].url : null, candidates: ranked };
   }
 
-  self.SelectraImage = { getShadowRoot, elementStackAt, isImageLike, neutralizeShieldsAt, restoreShields, collectCandidates, verify, resolveAt };
+  self.SelectraImage = { getShadowRoot, SHADOW_HOST_TAGS, elementStackAt, isImageLike, neutralizeShieldsAt, restoreShields, collectCandidates, verify, resolveAt };
 })();

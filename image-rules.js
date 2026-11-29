@@ -126,11 +126,13 @@
       return [original.href];
     },
     // Cloudinary: /upload/w_300,c_fill/v1/p.jpg -> /upload/v1/p.jpg
+    // Only segments made of sizes, crops, formats and quality are dropped (w h c ar g x y z dpr q f). A segment with anything else in it (l_ overlay,
+    // u_ underlay, o_ opacity, e_ effect, co_ colour, fl_ flags ...) may be what lays a watermark over the picture: it is left as the page wrote it.
     (u) => {
       const parts = u.pathname.split('/');
       const at = parts.indexOf('upload');
       if (at < 0) return [];
-      const isTransform = (seg) => /^[a-z]{1,3}_[^/,]+(?:,[a-z]{1,3}_[^/,]+)*$/.test(seg);
+      const isTransform = (seg) => /^(?:(?:w|h|c|ar|g|x|y|z|dpr|q|f)_[^/,]+)(?:,(?:w|h|c|ar|g|x|y|z|dpr|q|f)_[^/,]+)*$/.test(seg);
       let end = at + 1;
       while (end < parts.length - 1 && isTransform(parts[end])) end++; // the last segment is the file itself
       if (end === at + 1) return [];

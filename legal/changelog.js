@@ -52,9 +52,13 @@
     }
   }
 
+  const TITLES = { en: document.title, tr: 'Selectra: Yenilikler' }; // the title of the tab follows the language of the page, like <html lang>
+
   function show(language) {
     current = language === 'tr' ? 'tr' : 'en';
+    document.title = TITLES[current];
     document.documentElement.setAttribute('data-doc-lang', current);
+    document.documentElement.setAttribute('lang', current); // a screen reader and the hyphenation follow the language of the text shown
     for (const button of document.querySelectorAll('.cl-lang')) {
       button.setAttribute('aria-pressed', String(button.dataset.lang === current));
     }

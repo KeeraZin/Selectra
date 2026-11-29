@@ -5,7 +5,7 @@
 
 importScripts('shared.js');
 const {
-  UNLOCK_KEYS, GLOBAL_SETTINGS_KEY, GLOBAL_MODE_KEY, countEnabled, siteKey, resolveSettings, isPrivateHost, isExcludedSensitiveUrl
+  UNLOCK_KEYS, GLOBAL_SETTINGS_KEY, GLOBAL_MODE_KEY, countEnabled, siteKey, resolveSettings, isPrivateHost, isExcludedSensitiveUrl, isPdfUrl, isScreenshotBlockedUrl, pickLanguage, imageExtensionOfUrl
 } = self.SelectraShared;
 
 // Private windows keep a site's settings in memory only (chrome.storage.session): a list of the sites someone visited privately must not
@@ -39,7 +39,8 @@ async function setBadge(tabId, count, isGlobal = false) {
 async function updateBadgeForTab(tabId) {
   try {
     const tab = await chrome.tabs.get(tabId);
-    if (!tab?.url || !isWebUrl(tab.url)) {
+    // (no badge where the popup says that Selectra does not run: a sign-in or payment page, a PDF; the content script is not there, so the number would be a promise it does not keep)
+    if (!tab?.url || !isWebUrl(tab.url) || isExcludedSensitiveUrl(tab.url) || isPdfUrl(tab.url)) {
       await setBadge(tabId, 0);
       return;
     }
@@ -160,14 +161,16 @@ async function buildContextMenus(lang) {
   await create({
     id: 'su_force_copy',
     title: texts.forceCopy,
-    contexts: ['selection']
+    contexts: ['selection'],
+    documentUrlPatterns: WEB_PAGE_PATTERNS
   });
 
   // The browser offers the "image" context only when the pointer is on an <img>.
   await create({
     id: 'su_download_image',
     title: texts.downloadImage,
-    contexts: ['image']
+    contexts: ['image'],
+    documentUrlPatterns: WEB_PAGE_PATTERNS
   });
 
   // A picture that is NOT an <img> (behind a transparent layer, a CSS background, a canvas) gets no image context, so this
@@ -176,6 +179,7 @@ async function buildContextMenus(lang) {
     id: IMAGE_UNDER_ID,
     title: texts.downloadImage,
     contexts: ['page', 'frame', 'link', 'selection', 'editable', 'video', 'audio'],
+    documentUrlPatterns: WEB_PAGE_PATTERNS,
     visible: false
   });
 
@@ -243,13 +247,19 @@ removeLegacyDynamicRules();
 // Nothing installs a rule before this has finished: it deletes whatever it finds in our id range, which would include a rule this worker had just made.
 let orphanCleanup = removeOrphanedSessionRules();
 
+/** The language chosen at installation: the first of the browser's preferred languages that we have, then the browser's own interface language, else English. */
+function defaultLanguage() {
+  const tags = [...(navigator.languages || []), navigator.language];
+  try { tags.push(chrome.i18n.getUILanguage()); } catch {}
+  return pickLanguage(tags, Object.keys(MENU_TEXTS)) || 'en';
+}
+
 chrome.runtime.onInstalled.addListener(async (details) => {
   removeLegacyDynamicRules();
   const data = await chrome.storage.local.get(['superUnlockerTheme', 'superUnlockerLang', 'configSchemaVersion']);
   if (!data.superUnlockerTheme) await chrome.storage.local.set({ superUnlockerTheme: 'system' });
   if (!data.superUnlockerLang) {
-    const nav = ((navigator.language || '').slice(0, 2)).toLowerCase();
-    const defaultLang = Object.hasOwn(MENU_TEXTS, nav) ? nav : 'en';
+    const defaultLang = defaultLanguage();
     await chrome.storage.local.set({ superUnlockerLang: defaultLang });
     setupContextMenus(defaultLang);
   } else {
@@ -329,6 +339,7 @@ async function flashBadge(tabId, text) {
 /** Context menu "toggle all": flips every unlocker for the tab's site (or for all sites in Global mode) and tells the page. */
 async function toggleAllForTab(tab) {
   if (!tab?.id || !tab.url || !isWebUrl(tab.url)) return;
+  if (isExcludedSensitiveUrl(tab.url) || isPdfUrl(tab.url)) return; // Selectra does not run there (the popup says so): nothing is saved for it
   const hostname = new URL(tab.url).hostname;
   const key = siteKey(hostname);
   if (!key) return;
@@ -426,7 +437,7 @@ function sanitizeFilename(value) {
 
   let name = value
     .normalize('NFKC')
-    .replace(/[\u0000-\u001F\u007F]/g, '-')
+    .replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g, '-') // controls, and the invisible ones that reorder or hide a name (RLO)
     .replace(/[<>:"/\\|?*]/g, '-')
     .replace(/\.\.+/g, '.')
     .replace(/\s+/g, ' ')
@@ -479,6 +490,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message?.action === 'captureScreenshot') return handleCaptureScreenshot(message, sender, sendResponse);
   if (message?.action === 'cancelScreenshot') return handleCancelScreenshot(message, sender, sendResponse);
+  if (message?.action === 'screenshotStopRequest') return handleScreenshotStopRequest(sender, sendResponse);
 
   if (message?.action !== 'downloadImage') return undefined;
 
@@ -576,7 +588,11 @@ function problemWithDownload(item, pageUrl, dialogAsked = false) {
   return '';
 }
 
-/** Resolves once a download reached a final state: {ok, error?, pending?}. A big file still running after the wait is not a failure. */
+/**
+ * Resolves once a download reached a final state: {ok, error?, pending?}. A big file still running after the wait is not a failure.
+ * (A server that answers late is not a gap in this: chrome.downloads.download() itself only resolves once the response has started, so the type and
+ * the final address are known, and judged, the moment this watch begins. SEC1h pins that.)
+ */
 function waitForDownload(downloadId, pageUrl) {
   return new Promise((resolve) => {
     let timer = 0;
@@ -616,36 +632,12 @@ const IMAGE_EXTENSION_OF_MIME = {
   'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp',
   'image/avif': 'avif', 'image/bmp': 'bmp', 'image/svg+xml': 'svg'
 };
-const FORMAT_HINT_PARAMS = ['format', 'fm', 'ext', 'type', 'f'];
-
-/** The image extension a URL names: in its path, or in the query of a CDN that serves what it is asked for (?format=png, ?fm=webp, ?url=/a.webp). */
-function extensionOfUrl(url) {
-  if (url.startsWith('data:')) return ((url.match(/^data:image\/([a-z0-9]+)/i) || [])[1] || '').toLowerCase().replace('jpeg', 'jpg');
-  try {
-    const parsed = new URL(url);
-    const fromPath = ((parsed.pathname.match(/\.([a-z0-9]+)$/i) || [])[1] || '').toLowerCase();
-    if (IMAGE_EXTENSIONS.includes(fromPath)) return fromPath;
-    for (const name of FORMAT_HINT_PARAMS) {
-      const hint = (parsed.searchParams.get(name) || '').toLowerCase().replace('jpeg', 'jpg');
-      if (IMAGE_EXTENSIONS.includes(hint)) return hint;
-    }
-    const inner = parsed.searchParams.get('url'); // an image optimiser: /_next/image?url=%2Fhero.webp
-    if (inner) {
-      const fromInner = ((inner.split(/[?#]/)[0].match(/\.([a-z0-9]+)$/i) || [])[1] || '').toLowerCase();
-      if (IMAGE_EXTENSIONS.includes(fromInner)) return fromInner;
-    }
-    return fromPath;
-  } catch {
-    return '';
-  }
-}
-
 const extensionOfName = (name) => ((name.match(/\.([a-z0-9]+)$/i) || [])[1] || '').toLowerCase();
 const withExtension = (name, ext) => `${name.replace(/\.[a-z0-9]{2,5}$/i, '')}.${ext}`;
 
 /** A fallback candidate can be a different format than the first one; keep the file name honest. */
 function filenameFor(filename, url, mime = '') {
-  let ext = extensionOfUrl(url);
+  let ext = imageExtensionOfUrl(url); // shared.js: the one rule (path, a CDN's ?format=, an optimiser's ?url=, a data: type)
   if (!IMAGE_EXTENSIONS.includes(ext) && Object.hasOwn(IMAGE_EXTENSION_OF_MIME, mime.toLowerCase())) {
     ext = IMAGE_EXTENSION_OF_MIME[mime.toLowerCase()]; // URL says nothing: trust the server's Content-Type
   }
@@ -1276,12 +1268,31 @@ function handleCancelScreenshot(message, sender, sendResponse) {
   return false;
 }
 
+/**
+ * The person presses Esc on the page while the pictures are being saved (the page has no capture state left to carry a Stop). Only the top frame of the
+ * tab whose capture is running may ask, and its content script only asks for a real key press.
+ */
+function handleScreenshotStopRequest(sender, sendResponse) {
+  if (!sender.tab || (sender.frameId || 0) !== 0 || !activeScreenshotTabs.has(sender.tab.id)) {
+    sendResponse({ success: false, error: 'UNAUTHORIZED_SOURCE' });
+    return false;
+  }
+  cancelRequested.add(sender.tab.id);
+  sendResponse({ success: true });
+  return false;
+}
+
 async function capturePageScreenshot(tab, mode = 'full', { fromMenu = false } = {}) {
   if (!tab || !Number.isInteger(tab.id) || !tab.url || !isWebUrl(tab.url)) {
     return { success: false, error: 'UNSUPPORTED_PAGE' };
   }
   if (isExcludedSensitiveUrl(tab.url)) {
     return { success: false, error: 'SENSITIVE_PAGE' };
+  }
+  if (isScreenshotBlockedUrl(tab.url)) {
+    // a messaging site: conversations are not photographed. The content script runs there, so the menu entry can tell the person on the page.
+    if (fromMenu) chrome.tabs.sendMessage(tab.id, { action: 'screenshotCleanup', toastKey: 'screenshotMessaging' }, { frameId: 0 }).catch(() => {});
+    return { success: false, error: 'MESSAGING_PAGE' };
   }
   if (activeScreenshotTabs.has(tab.id)) {
     return { success: false, error: 'ALREADY_CAPTURING' };
@@ -1399,7 +1410,7 @@ async function capturePageScreenshot(tab, mode = 'full', { fromMenu = false } = 
         // The first picture (a bar fixed to the window is only in it) and the last one (what lies under a pane, a bar that closes the page) are taken with the card away;
         // in between it stays on the page, and the rows it covers are taken from the next picture.
         const middle = cardTop !== null && i > 0 && i < slices.length - 1;
-        const dataUrl = await captureVisibleWithRetry(currentTab.windowId, middle ? {} : { before: () => card('hold'), after: () => { card('release'); } });
+        const dataUrl = await captureVisibleWithRetry(currentTab.windowId, middle ? {} : { before: () => card('hold'), after: () => { if (slices.length > 1) card('release'); } }); // (a page that is one picture never shows the card: it would come back for a moment, to be taken away again)
         // Was the page where the picture was asked for? A page that scrolls by itself (a chat that follows its newest line) or a wheel turn that got in before
         // it was held off puts the picture somewhere else: it is taken again, three times at most.
         const where = await chrome.tabs.sendMessage(tab.id, { action: 'screenshotVerify' }, { frameId: 0 }).catch(() => null);

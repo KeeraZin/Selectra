@@ -3,7 +3,7 @@
 // One definition of the settings model for the popup, the service worker and the content script (shared.js).
 const {
   FEATURE_KEYS, UNLOCK_KEYS, GLOBAL_SETTINGS_KEY, GLOBAL_MODE_KEY,
-  emptySettings, normalizeSettings, countEnabled, siteKey, resolveSettings, isExcludedSensitiveUrl
+  emptySettings, normalizeSettings, countEnabled, siteKey, resolveSettings, isExcludedSensitiveUrl, isPdfUrl, isScreenshotBlockedUrl, hostToUnicode
 } = window.SelectraShared;
 
 // Safe storage wrapper (works in Extension & Standalone Preview). `area` is 'local', or 'session' (memory only) for the sites of a private window.
@@ -118,6 +118,7 @@ async function offerLeavingGlobalMode() {
     button.addEventListener('click', async () => {
       await storage.set({ [GLOBAL_MODE_KEY]: false });
       button.hidden = true;
+      document.getElementById('langToggle')?.focus(); // the button the focus was on is gone: it goes to the first control of the header, not back to the page body
     }, { once: true });
   } catch {}
 }
@@ -183,9 +184,6 @@ function initTheme() {
     if (now < lockedUntil) return;
     lockedUntil = now + COOLDOWN_MS;
 
-    themeToggle.classList.add('pulsing');
-    setTimeout(() => themeToggle.classList.remove('pulsing'), 320);
-
     const next = (html.getAttribute('data-theme') || 'dark') === 'dark' ? 'light' : 'dark';
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || typeof document.startViewTransition !== 'function') {
       switchAtOnce(next);
@@ -235,8 +233,8 @@ function render(state, toggleMap, isGlobal, hostname) {
   // Update domain badge
   const domainBadge = document.getElementById('domainBadge');
   if (domainBadge) {
-    domainBadge.textContent = isGlobal ? i18n.t('badgeGlobalTab') : hostname;
-    domainBadge.title = isGlobal ? '' : hostname; // a long host is cut with an ellipsis: its full name is one hover away
+    domainBadge.textContent = isGlobal ? i18n.t('badgeGlobalTab') : hostToUnicode(hostname);
+    domainBadge.title = isGlobal ? '' : hostToUnicode(hostname); // a long host is cut with an ellipsis: its full name is one hover away
   }
 
   // Mode buttons active class
@@ -279,6 +277,9 @@ function render(state, toggleMap, isGlobal, hostname) {
   if (buttonText) {
     buttonText.textContent = allUnlocksActive ? i18n.t('btnLockAll') : i18n.t('btnUnlockAll');
   }
+
+  // "found" or "found and bypassed" depends on the switches: the card follows them (it was drawn once, when the page answered, and stayed)
+  if (currentDiagnosis) renderDiagnosis(currentDiagnosis);
 }
 
 function renderDiagnosis(diagnosis) {
@@ -477,6 +478,7 @@ function initLanguagePicker(onLanguageChanged) {
   langList?.addEventListener('keydown', (e) => {
     const items = languageItems();
     const at = items.indexOf(document.activeElement);
+    if (e.key === 'Tab') { closeLanguagePopover(); return; } // the focus leaves the list: a list left open over the popup would hide what the focus lands on
     const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[e.key];
     if (to === undefined) return;
     e.preventDefault();
@@ -566,11 +568,12 @@ function initContactModal() {
 
     const selectedCat = document.querySelector('input[name="issueCategory"]:checked')?.value || 'locked';
 
-    // The query string and fragment can carry session tokens or personal data; the report only needs the page itself.
+    // The report is pasted into a public support tab. The path, like the query string and the fragment, can carry a share token, a reset
+    // token or a user name (/share/<secret>, /reset/<token>, /users/<name>): the report names the site and nothing below it.
     let website = activeHostname || 'System Page';
     try {
       const u = new URL(activeTab?.url);
-      website = u.origin !== 'null' ? u.origin + u.pathname : website;
+      website = u.origin !== 'null' ? u.origin : website;
     } catch {}
 
     return [
@@ -589,7 +592,7 @@ function initContactModal() {
   }
 
   function updateTelemetryView() {
-    const domainText = activeHostname || (activeTab?.url ? 'system' : 'webpage');
+    const domainText = hostToUnicode(activeHostname) || (activeTab?.url ? 'system' : 'webpage');
     if (contactSiteDomain) contactSiteDomain.textContent = domainText;
 
     const barrierCount = currentDiagnosis?.totalBarriers || 0;
@@ -606,6 +609,7 @@ function initContactModal() {
 
     if (contactTelemetryPill) {
       contactTelemetryPill.classList.toggle('warning', hasBarriers);
+      contactTelemetryPill.hidden = document.body.classList.contains('is-disabled'); // a system page has no live page to report on
     }
 
     if (contactBarrierCountText && i18n) {
@@ -675,6 +679,10 @@ function initContactModal() {
     if (telemetryAccordion?.open && telemetryCodePreview) {
       telemetryCodePreview.textContent = getDiagnosticReport();
     }
+  });
+  // a note typed while the diagnostics were folded is in the preview when they are opened
+  telemetryAccordion?.addEventListener('toggle', () => {
+    if (telemetryAccordion.open && telemetryCodePreview) telemetryCodePreview.textContent = getDiagnosticReport();
   });
 
   let copiedTimeout = null;
@@ -864,12 +872,20 @@ async function runPopup() {
 
   // The PDF viewer is not a page the extension runs in: "reload the page" would only lose the reader's place.
   try {
-    if (/\.pdf$/i.test(new URL(tab.url).pathname)) {
+    if (isPdfUrl(tab.url)) {
       activeHostname = new URL(tab.url).hostname;
       showDisabledState('pdfPage');
       return;
     }
   } catch {}
+
+  // The sign-in, payment and verification pages manifest.json leaves out: no content script runs there, so "reload the page" would only reset a form
+  // that is being filled in, and then bring the same warning back.
+  if (isExcludedSensitiveUrl(tab.url)) {
+    try { activeHostname = new URL(tab.url).hostname; } catch {}
+    showDisabledState('sensitivePage');
+    return;
+  }
 
   let hostname;
   try { hostname = new URL(tab.url).hostname; }
@@ -953,11 +969,11 @@ async function runPopup() {
     return persistQueue;
   }
 
-  document.getElementById('pageNotReadyReload')?.addEventListener('click', () => {
-    if (tab?.id && typeof chrome !== 'undefined' && chrome.tabs?.reload) chrome.tabs.reload(tab.id);
+  // After a reload: the notice goes, and the page is looked at again a few times while it loads. If it never answers, it does not allow extensions at all.
+  // (Both reload buttons use it: the one in the notice and the round one at the top.)
+  function recheckAfterReload() {
     const notice = document.getElementById('pageNotReadyNotice');
     if (notice) notice.hidden = true;
-    // The page is loading again: look at it a few times. If it never answers, it does not allow extensions at all.
     let tries = 0;
     const look = async () => {
       if (await refreshDiagnosis(tab.id, { quiet: true })) return;
@@ -965,6 +981,11 @@ async function runPopup() {
       else showPageBlocked();
     };
     setTimeout(look, 1500);
+  }
+
+  document.getElementById('pageNotReadyReload')?.addEventListener('click', () => {
+    if (tab?.id && typeof chrome !== 'undefined' && chrome.tabs?.reload) chrome.tabs.reload(tab.id);
+    recheckAfterReload();
   });
 
   // Mode switcher. It goes through the same queue as the writes, so a write made before the switch still goes where it was made.
@@ -1024,13 +1045,17 @@ async function runPopup() {
   const btnCaptureVisible = document.getElementById('btnCaptureVisible');
   const btnCaptureFull = document.getElementById('btnCaptureFull');
   const isSensitiveTab = isExcludedSensitiveUrl(tab.url);
-  if (isSensitiveTab) {
+  const isMessagingTab = !isSensitiveTab && isScreenshotBlockedUrl(tab.url); // a messaging site: the other features work, the screenshot is off
+  if (isSensitiveTab || isMessagingTab) {
+    const offKey = isMessagingTab ? 'toastScreenshotMessaging' : 'toastScreenshotSensitive';
     for (const btn of [btnCaptureVisible, btnCaptureFull]) {
       if (!btn) continue;
       btn.disabled = true;
-      btn.setAttribute('data-i18n-title', 'toastScreenshotSensitive');
-      btn.title = i18n.t('toastScreenshotSensitive');
+      btn.setAttribute('data-i18n-title', offKey);
+      btn.title = i18n.t(offKey);
     }
+    const shotDesc = isMessagingTab ? document.getElementById('descScreenshot') : null; // the card says why, in words (a tooltip on a dead button is easy to miss)
+    if (shotDesc) { shotDesc.setAttribute('data-i18n', offKey); shotDesc.textContent = i18n.t(offKey); }
   } else {
     let activeShotBtn = null;
     if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
@@ -1050,7 +1075,7 @@ async function runPopup() {
       btn.classList.remove('is-saved');
       btn.classList.add('is-busy');
       btn.removeAttribute('data-i18n');
-      btn.textContent = mode === 'full' ? '1/1…' : '…';
+      btn.textContent = '…'; // (the number of pictures is not known yet: no "1/1")
 
       // A full-page capture can take long (a very long page, one that never ends): the other button becomes the Stop button while it works.
       const otherKey = otherBtn ? otherBtn.getAttribute('data-i18n') : '';
@@ -1102,12 +1127,13 @@ async function runPopup() {
           btn.textContent = i18n.t('btnCaptureSaved');
           // what the person has to know comes first: they asked for the whole page and got only what was visible / the page was cut / it is a JPEG
           showToast(i18n.t(res.fallbackVisible ? 'toastScreenshotVisibleOnly' : res.truncated ? 'toastScreenshotTruncated' : res.partial ? 'toastScreenshotPartial' : res.parts > 1 ? 'toastScreenshotParts' : res.format === 'jpeg' ? 'toastScreenshotJpeg' : 'toastScreenshotSaved', { n: res.parts }));
+          if (otherBtn) otherBtn.disabled = true; // the pressed button says "Saved!" for a moment: the other one is off as long (a click on it would only be ignored)
           setTimeout(restoreButtons, 1400);
         } else {
           const err = res?.error || '';
           restoreButtons();
           if (err !== 'CANCELLED') {
-            showToast(i18n.t(err === 'SENSITIVE_PAGE' ? 'toastScreenshotSensitive' : err === 'ALREADY_CAPTURING' ? 'toastScreenshotBusy' : 'toastScreenshotFailed'));
+            showToast(i18n.t(err === 'SENSITIVE_PAGE' ? 'toastScreenshotSensitive' : err === 'MESSAGING_PAGE' ? 'toastScreenshotMessaging' : err === 'ALREADY_CAPTURING' ? 'toastScreenshotBusy' : 'toastScreenshotFailed'));
           }
         }
       } catch {
@@ -1125,7 +1151,7 @@ async function runPopup() {
     const allActive = UNLOCK_KEYS.every(key => state.features[key]?.enabled);
     const target = !allActive;
 
-    for (const key of UNLOCK_KEYS) state.features[key].enabled = target;
+    for (const key of UNLOCK_KEYS) state.features[key].enabled = target; // the ten unlockers, both ways: the Page Editor and Tab Always Visible are choices of their own (not switched on, not switched off here)
     await commit(state);
     showToast(target ? i18n.t('toastAllUnlocked') : i18n.t('toastAllLocked'));
   });
@@ -1139,6 +1165,7 @@ async function runPopup() {
     if (tab?.id && typeof chrome !== 'undefined' && chrome.tabs?.reload) {
       chrome.tabs.reload(tab.id);
     }
+    if (!document.getElementById('pageNotReadyNotice')?.hidden) recheckAfterReload(); // the notice was up: it goes, and the page is looked at again
     showToast(i18n.t('toastPageReloaded') || 'Page reloaded');
   });
 

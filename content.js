@@ -31,16 +31,16 @@
   // setting. Kept intentionally small: only the handful of strings actually
   // shown as toasts.
   const TOAST_I18N = {
-    en: { downloading: 'Downloading image...', downloaded: 'Image downloaded', copied: 'Text copied to clipboard', noSelection: 'No text selected', failed: 'Download failed', noImage: 'No image found here', copyFailed: 'Could not copy the text', screenshotSaved: 'Page screenshot saved', screenshotTruncated: 'Page screenshot saved (cut at the maximum height)', screenshotFailed: 'Could not capture this page', screenshotJpeg: 'Saved as JPEG: the page is too large for a PNG', screenshotPartial: 'Saved what was loaded; this page keeps growing as you scroll', screenshotParts: 'Saved in {n} pictures: the page is very long', hudTitle: 'Capturing the full page', hudStep: 'Picture {current} of {total}', hudHint: 'Please don\'t scroll or click while it works', hudStop: 'Stop', hudSaving: 'Saving the picture…' },
-    tr: { downloading: 'Görsel indiriliyor...', downloaded: 'Görsel indirildi', copied: 'Metin panoya kopyalandı', noSelection: 'Kopyalanacak metin seçilmedi', failed: 'İndirilemedi', noImage: 'Burada indirilecek görsel bulunamadı', copyFailed: 'Metin kopyalanamadı', screenshotSaved: 'Sayfa ekran görüntüsü kaydedildi', screenshotTruncated: 'Ekran görüntüsü kaydedildi (en yüksek boyutta kesildi)', screenshotFailed: 'Bu sayfanın ekran görüntüsü alınamadı', screenshotJpeg: 'JPEG olarak kaydedildi: sayfa PNG için çok büyük', screenshotPartial: 'Yüklü kısım kaydedildi; bu sayfa kaydırdıkça uzamaya devam ediyor', screenshotParts: '{n} resim olarak kaydedildi: sayfa çok uzun', hudTitle: 'Tam sayfa çekiliyor', hudStep: 'Resim {current} / {total}', hudHint: 'Çalışırken kaydırmayın ve tıklamayın', hudStop: 'Durdur', hudSaving: 'Resim kaydediliyor…' },
-    de: { downloading: 'Bild wird heruntergeladen...', downloaded: 'Bild heruntergeladen', copied: 'Text in die Zwischenablage kopiert', noSelection: 'Kein Text ausgewählt', failed: 'Download fehlgeschlagen', noImage: 'Hier wurde kein Bild gefunden', copyFailed: 'Text konnte nicht kopiert werden', screenshotSaved: 'Seiten-Screenshot gespeichert', screenshotTruncated: 'Screenshot gespeichert (bei maximaler Höhe abgeschnitten)', screenshotFailed: 'Screenshot dieser Seite nicht möglich', screenshotJpeg: 'Als JPEG gespeichert: Die Seite ist für ein PNG zu groß', screenshotPartial: 'Geladener Teil gespeichert; diese Seite wird beim Scrollen immer länger', screenshotParts: 'In {n} Bildern gespeichert: die Seite ist sehr lang', hudTitle: 'Ganze Seite wird aufgenommen', hudStep: 'Bild {current} von {total}', hudHint: 'Bitte währenddessen nicht scrollen oder klicken', hudStop: 'Stopp', hudSaving: 'Bild wird gespeichert…' },
-    fr: { downloading: "Téléchargement de l'image...", downloaded: 'Image téléchargée', copied: 'Texte copié dans le presse-papiers', noSelection: 'Aucun texte sélectionné', failed: 'Échec du téléchargement', noImage: 'Aucune image trouvée ici', copyFailed: 'Impossible de copier le texte', screenshotSaved: 'Capture de la page enregistrée', screenshotTruncated: 'Capture enregistrée (coupée à la hauteur maximale)', screenshotFailed: 'Impossible de capturer cette page', screenshotJpeg: 'Enregistré en JPEG : la page est trop grande pour un PNG', screenshotPartial: "Partie chargée enregistrée ; cette page continue de s'allonger au défilement", screenshotParts: 'Enregistré en {n} images : la page est très longue', hudTitle: 'Capture de la page entière', hudStep: 'Image {current} sur {total}', hudHint: 'Ne faites pas défiler et ne cliquez pas pendant la capture', hudStop: 'Arrêter', hudSaving: 'Enregistrement de l\'image…' },
-    es: { downloading: 'Descargando imagen...', downloaded: 'Imagen descargada', copied: 'Texto copiado al portapapeles', noSelection: 'No hay texto seleccionado', failed: 'Error de descarga', noImage: 'No se encontró ninguna imagen aquí', copyFailed: 'No se pudo copiar el texto', screenshotSaved: 'Captura de página guardada', screenshotTruncated: 'Captura guardada (cortada en la altura máxima)', screenshotFailed: 'No se pudo capturar esta página', screenshotJpeg: 'Guardado como JPEG: la página es demasiado grande para un PNG', screenshotPartial: 'Se guardó lo cargado; esta página sigue creciendo al desplazarse', screenshotParts: 'Guardado en {n} imágenes: la página es muy larga', hudTitle: 'Capturando la página completa', hudStep: 'Imagen {current} de {total}', hudHint: 'No te desplaces ni hagas clic mientras trabaja', hudStop: 'Detener', hudSaving: 'Guardando la imagen…' },
-    pt: { downloading: 'Baixando imagem...', downloaded: 'Imagem baixada', copied: 'Texto copiado para a área de transferência', noSelection: 'Nenhum texto selecionado', failed: 'Falha no download', noImage: 'Nenhuma imagem encontrada aqui', copyFailed: 'Não foi possível copiar o texto', screenshotSaved: 'Captura da página salva', screenshotTruncated: 'Captura salva (cortada na altura máxima)', screenshotFailed: 'Não foi possível capturar esta página', screenshotJpeg: 'Salvo como JPEG: a página é grande demais para um PNG', screenshotPartial: 'O que estava carregado foi salvo; esta página continua crescendo ao rolar', screenshotParts: 'Salvo em {n} imagens: a página é muito longa', hudTitle: 'Capturando a página inteira', hudStep: 'Imagem {current} de {total}', hudHint: 'Não role nem clique enquanto trabalha', hudStop: 'Parar', hudSaving: 'Salvando a imagem…' },
-    it: { downloading: "Download dell'immagine...", downloaded: 'Immagine scaricata', copied: 'Testo copiato negli appunti', noSelection: 'Nessun testo selezionato', failed: 'Download non riuscito', noImage: 'Nessuna immagine trovata qui', copyFailed: 'Impossibile copiare il testo', screenshotSaved: 'Schermata della pagina salvata', screenshotTruncated: 'Schermata salvata (tagliata all\'altezza massima)', screenshotFailed: 'Impossibile acquisire questa pagina', screenshotJpeg: 'Salvato come JPEG: la pagina è troppo grande per un PNG', screenshotPartial: 'Salvata la parte caricata; questa pagina continua a crescere scorrendo', screenshotParts: 'Salvato in {n} immagini: la pagina è molto lunga', hudTitle: 'Acquisizione dell\'intera pagina', hudStep: 'Immagine {current} di {total}', hudHint: 'Non scorrere e non cliccare durante il lavoro', hudStop: 'Interrompi', hudSaving: 'Salvataggio dell\'immagine…' },
-    ru: { downloading: 'Загрузка изображения...', downloaded: 'Изображение загружено', copied: 'Текст скопирован в буфер обмена', noSelection: 'Текст не выделен', failed: 'Не удалось скачать', noImage: 'Здесь не найдено изображений', copyFailed: 'Не удалось скопировать текст', screenshotSaved: 'Снимок страницы сохранён', screenshotTruncated: 'Снимок сохранён (обрезан по максимальной высоте)', screenshotFailed: 'Не удалось сделать снимок страницы', screenshotJpeg: 'Сохранено как JPEG: страница слишком велика для PNG', screenshotPartial: 'Загруженная часть сохранена; страница продолжает расти при прокрутке', screenshotParts: 'Сохранено в {n} изображениях: страница очень длинная', hudTitle: 'Снимок всей страницы', hudStep: 'Изображение {current} из {total}', hudHint: 'Не прокручивайте и не нажимайте во время работы', hudStop: 'Стоп', hudSaving: 'Сохранение изображения…' },
-    pl: { downloading: 'Pobieranie obrazu...', downloaded: 'Obraz pobrany', copied: 'Tekst skopiowany do schowka', noSelection: 'Nie zaznaczono tekstu', failed: 'Pobieranie nie powiodło się', noImage: 'Nie znaleziono tu obrazu', copyFailed: 'Nie udało się skopiować tekstu', screenshotSaved: 'Zrzut ekranu strony zapisany', screenshotTruncated: 'Zrzut zapisany (przycięty do maksymalnej wysokości)', screenshotFailed: 'Nie udało się wykonać zrzutu strony', screenshotJpeg: 'Zapisano jako JPEG: strona jest zbyt duża dla pliku PNG', screenshotPartial: 'Zapisano załadowaną część; ta strona wydłuża się podczas przewijania', screenshotParts: 'Zapisano w {n} obrazach: strona jest bardzo długa', hudTitle: 'Przechwytywanie całej strony', hudStep: 'Obraz {current} z {total}', hudHint: 'Nie przewijaj ani nie klikaj podczas pracy', hudStop: 'Zatrzymaj', hudSaving: 'Zapisywanie obrazu…' },
-    nl: { downloading: 'Afbeelding downloaden...', downloaded: 'Afbeelding gedownload', copied: 'Tekst gekopieerd naar klembord', noSelection: 'Geen tekst geselecteerd', failed: 'Downloaden mislukt', noImage: 'Hier is geen afbeelding gevonden', copyFailed: 'Tekst kopiëren is mislukt', screenshotSaved: 'Schermafbeelding van pagina opgeslagen', screenshotTruncated: 'Schermafbeelding opgeslagen (afgekapt op de maximale hoogte)', screenshotFailed: 'Kon geen schermafbeelding van deze pagina maken', screenshotJpeg: 'Opgeslagen als JPEG: de pagina is te groot voor een PNG', screenshotPartial: 'Geladen deel opgeslagen; deze pagina wordt langer terwijl je scrolt', screenshotParts: 'Opgeslagen in {n} afbeeldingen: de pagina is erg lang', hudTitle: 'Volledige pagina vastleggen', hudStep: 'Afbeelding {current} van {total}', hudHint: 'Niet scrollen of klikken tijdens het werk', hudStop: 'Stop', hudSaving: 'Afbeelding opslaan…' }
+    en: { screenshotMessaging: 'Screenshots are off on messaging sites, to keep conversations private', downloading: 'Downloading image…', downloaded: 'Image downloaded', copied: 'Text copied to clipboard', noSelection: 'No text selected', failed: 'Download failed', noImage: 'No image found here', copyFailed: 'Could not copy the text', screenshotSaved: 'Page screenshot saved', screenshotTruncated: 'Page screenshot saved (cut at the maximum height)', screenshotFailed: 'Could not capture this page', screenshotJpeg: 'Saved as JPEG: the page is too large for a PNG', screenshotPartial: 'Saved what was loaded; this page keeps growing as you scroll', screenshotParts: 'Saved in {n} pictures: the page is very long', hudTitle: 'Capturing the full page', hudStep: 'Picture {current} of {total}', hudHint: 'Please don\'t scroll or click while it works', hudStop: 'Stop', hudSaving: 'Saving the picture…' },
+    tr: { screenshotMessaging: 'Mesajlaşma sitelerinde ekran görüntüsü kapalıdır; konuşmalar gizli kalır', downloading: 'Görsel indiriliyor…', downloaded: 'Görsel indirildi', copied: 'Metin panoya kopyalandı', noSelection: 'Kopyalanacak metin seçilmedi', failed: 'İndirilemedi', noImage: 'Burada indirilecek görsel bulunamadı', copyFailed: 'Metin kopyalanamadı', screenshotSaved: 'Sayfa ekran görüntüsü kaydedildi', screenshotTruncated: 'Ekran görüntüsü kaydedildi (en yüksek boyutta kesildi)', screenshotFailed: 'Bu sayfanın ekran görüntüsü alınamadı', screenshotJpeg: 'JPEG olarak kaydedildi: sayfa PNG için çok büyük', screenshotPartial: 'Yüklü kısım kaydedildi; bu sayfa kaydırdıkça uzamaya devam ediyor', screenshotParts: '{n} resim olarak kaydedildi: sayfa çok uzun', hudTitle: 'Tam sayfa çekiliyor', hudStep: 'Resim {current} / {total}', hudHint: 'Çalışırken kaydırmayın ve tıklamayın', hudStop: 'Durdur', hudSaving: 'Resim kaydediliyor…' },
+    de: { screenshotMessaging: 'Auf Messaging-Seiten sind Screenshots aus, damit Unterhaltungen privat bleiben', downloading: 'Bild wird heruntergeladen…', downloaded: 'Bild heruntergeladen', copied: 'Text in die Zwischenablage kopiert', noSelection: 'Kein Text ausgewählt', failed: 'Download fehlgeschlagen', noImage: 'Hier wurde kein Bild gefunden', copyFailed: 'Text konnte nicht kopiert werden', screenshotSaved: 'Seiten-Screenshot gespeichert', screenshotTruncated: 'Screenshot gespeichert (bei maximaler Höhe abgeschnitten)', screenshotFailed: 'Screenshot dieser Seite nicht möglich', screenshotJpeg: 'Als JPEG gespeichert: Die Seite ist für ein PNG zu groß', screenshotPartial: 'Geladener Teil gespeichert; diese Seite wird beim Scrollen immer länger', screenshotParts: 'In {n} Bildern gespeichert: die Seite ist sehr lang', hudTitle: 'Ganze Seite wird aufgenommen', hudStep: 'Bild {current} von {total}', hudHint: 'Bitte währenddessen nicht scrollen oder klicken', hudStop: 'Stopp', hudSaving: 'Bild wird gespeichert…' },
+    fr: { screenshotMessaging: 'Les captures sont désactivées sur les messageries pour protéger les conversations', downloading: "Téléchargement de l'image…", downloaded: 'Image téléchargée', copied: 'Texte copié dans le presse-papiers', noSelection: 'Aucun texte sélectionné', failed: 'Échec du téléchargement', noImage: 'Aucune image trouvée ici', copyFailed: 'Impossible de copier le texte', screenshotSaved: 'Capture de la page enregistrée', screenshotTruncated: 'Capture enregistrée (coupée à la hauteur maximale)', screenshotFailed: 'Impossible de capturer cette page', screenshotJpeg: 'Enregistré en JPEG : la page est trop grande pour un PNG', screenshotPartial: "Partie chargée enregistrée ; cette page continue de s'allonger au défilement", screenshotParts: 'Enregistré en {n} images : la page est très longue', hudTitle: 'Capture de la page entière', hudStep: 'Image {current} sur {total}', hudHint: 'Ne faites pas défiler et ne cliquez pas pendant la capture', hudStop: 'Arrêter', hudSaving: 'Enregistrement de l\'image…' },
+    es: { screenshotMessaging: 'Las capturas están desactivadas en sitios de mensajería para proteger las conversaciones', downloading: 'Descargando imagen…', downloaded: 'Imagen descargada', copied: 'Texto copiado al portapapeles', noSelection: 'No hay texto seleccionado', failed: 'Error de descarga', noImage: 'No se encontró ninguna imagen aquí', copyFailed: 'No se pudo copiar el texto', screenshotSaved: 'Captura de página guardada', screenshotTruncated: 'Captura guardada (cortada en la altura máxima)', screenshotFailed: 'No se pudo capturar esta página', screenshotJpeg: 'Guardado como JPEG: la página es demasiado grande para un PNG', screenshotPartial: 'Se guardó lo cargado; esta página sigue creciendo al desplazarse', screenshotParts: 'Guardado en {n} imágenes: la página es muy larga', hudTitle: 'Capturando la página completa', hudStep: 'Imagen {current} de {total}', hudHint: 'No te desplaces ni hagas clic mientras trabaja', hudStop: 'Detener', hudSaving: 'Guardando la imagen…' },
+    pt: { screenshotMessaging: 'As capturas ficam desativadas em sites de mensagens para proteger as conversas', downloading: 'Baixando imagem…', downloaded: 'Imagem baixada', copied: 'Texto copiado para a área de transferência', noSelection: 'Nenhum texto selecionado', failed: 'Falha no download', noImage: 'Nenhuma imagem encontrada aqui', copyFailed: 'Não foi possível copiar o texto', screenshotSaved: 'Captura da página salva', screenshotTruncated: 'Captura salva (cortada na altura máxima)', screenshotFailed: 'Não foi possível capturar esta página', screenshotJpeg: 'Salvo como JPEG: a página é grande demais para um PNG', screenshotPartial: 'O que estava carregado foi salvo; esta página continua crescendo ao rolar', screenshotParts: 'Salvo em {n} imagens: a página é muito longa', hudTitle: 'Capturando a página inteira', hudStep: 'Imagem {current} de {total}', hudHint: 'Não role nem clique enquanto trabalha', hudStop: 'Parar', hudSaving: 'Salvando a imagem…' },
+    it: { screenshotMessaging: 'Le schermate sono disattivate sui siti di messaggistica per proteggere le conversazioni', downloading: "Download dell'immagine…", downloaded: 'Immagine scaricata', copied: 'Testo copiato negli appunti', noSelection: 'Nessun testo selezionato', failed: 'Download non riuscito', noImage: 'Nessuna immagine trovata qui', copyFailed: 'Impossibile copiare il testo', screenshotSaved: 'Schermata della pagina salvata', screenshotTruncated: 'Schermata salvata (tagliata all\'altezza massima)', screenshotFailed: 'Impossibile acquisire questa pagina', screenshotJpeg: 'Salvato come JPEG: la pagina è troppo grande per un PNG', screenshotPartial: 'Salvata la parte caricata; questa pagina continua a crescere scorrendo', screenshotParts: 'Salvato in {n} immagini: la pagina è molto lunga', hudTitle: 'Acquisizione dell\'intera pagina', hudStep: 'Immagine {current} di {total}', hudHint: 'Non scorrere e non cliccare durante il lavoro', hudStop: 'Interrompi', hudSaving: 'Salvataggio dell\'immagine…' },
+    ru: { screenshotMessaging: 'На сайтах мессенджеров снимки отключены, чтобы защитить переписку', downloading: 'Загрузка изображения…', downloaded: 'Изображение загружено', copied: 'Текст скопирован в буфер обмена', noSelection: 'Текст не выделен', failed: 'Не удалось скачать', noImage: 'Здесь не найдено изображений', copyFailed: 'Не удалось скопировать текст', screenshotSaved: 'Снимок страницы сохранён', screenshotTruncated: 'Снимок сохранён (обрезан по максимальной высоте)', screenshotFailed: 'Не удалось сделать снимок страницы', screenshotJpeg: 'Сохранено как JPEG: страница слишком велика для PNG', screenshotPartial: 'Загруженная часть сохранена; страница продолжает расти при прокрутке', screenshotParts: 'Сохранено в {n} изображениях: страница очень длинная', hudTitle: 'Снимок всей страницы', hudStep: 'Изображение {current} из {total}', hudHint: 'Не прокручивайте и не нажимайте во время работы', hudStop: 'Стоп', hudSaving: 'Сохранение изображения…' },
+    pl: { screenshotMessaging: 'Zrzuty ekranu są wyłączone w komunikatorach, aby chronić rozmowy', downloading: 'Pobieranie obrazu…', downloaded: 'Obraz pobrany', copied: 'Tekst skopiowany do schowka', noSelection: 'Nie zaznaczono tekstu', failed: 'Pobieranie nie powiodło się', noImage: 'Nie znaleziono tu obrazu', copyFailed: 'Nie udało się skopiować tekstu', screenshotSaved: 'Zrzut ekranu strony zapisany', screenshotTruncated: 'Zrzut zapisany (przycięty do maksymalnej wysokości)', screenshotFailed: 'Nie udało się wykonać zrzutu strony', screenshotJpeg: 'Zapisano jako JPEG: strona jest zbyt duża dla pliku PNG', screenshotPartial: 'Zapisano załadowaną część; ta strona wydłuża się podczas przewijania', screenshotParts: 'Zapisano w {n} obrazach: strona jest bardzo długa', hudTitle: 'Przechwytywanie całej strony', hudStep: 'Obraz {current} z {total}', hudHint: 'Nie przewijaj ani nie klikaj podczas pracy', hudStop: 'Zatrzymaj', hudSaving: 'Zapisywanie obrazu…' },
+    nl: { screenshotMessaging: 'Schermafbeeldingen zijn uit op berichtensites om gesprekken privé te houden', downloading: 'Afbeelding downloaden…', downloaded: 'Afbeelding gedownload', copied: 'Tekst gekopieerd naar klembord', noSelection: 'Geen tekst geselecteerd', failed: 'Downloaden mislukt', noImage: 'Hier is geen afbeelding gevonden', copyFailed: 'Tekst kopiëren is mislukt', screenshotSaved: 'Schermafbeelding van pagina opgeslagen', screenshotTruncated: 'Schermafbeelding opgeslagen (afgekapt op de maximale hoogte)', screenshotFailed: 'Kon geen schermafbeelding van deze pagina maken', screenshotJpeg: 'Opgeslagen als JPEG: de pagina is te groot voor een PNG', screenshotPartial: 'Geladen deel opgeslagen; deze pagina wordt langer terwijl je scrolt', screenshotParts: 'Opgeslagen in {n} afbeeldingen: de pagina is erg lang', hudTitle: 'Volledige pagina vastleggen', hudStep: 'Afbeelding {current} van {total}', hudHint: 'Niet scrollen of klikken tijdens het werk', hudStop: 'Stop', hudSaving: 'Afbeelding opslaan…' }
   };
   const knownToastLang = (lang) => typeof lang === 'string' && Object.hasOwn(TOAST_I18N, lang);
   let toastLang = (() => {
@@ -95,7 +95,7 @@
   const activeStyles = new Map();
   const ownStyleNodes = new Map(); // id -> the <style> this script made (an element of the page that happens to carry the same id is not ours)
 
-  const { getShadowRoot } = self.SelectraImage;
+  const { getShadowRoot, SHADOW_HOST_TAGS } = self.SelectraImage;
 
   // The styles this script made inside shadow trees, by root and id. Looked up here and never by id in the tree: a component that carries a style
   // of its own under the same id (switched off for every medium, say) must neither stand in for ours nor be taken away with it.
@@ -154,8 +154,12 @@
     for (const root of knownShadowRoots) scanForShadowRoots(root);
   }
 
+  // The extension's own message and capture card live in closed trees of their own (chrome.dom finds them like any other): they are not the page, and the
+  // styles that free the page (copy, drag, scrollbar, blur, the capture's own) are not meant for them.
+  const isOwnShadowHost = (host) => !!host && (host.localName === 'selectra-toast' || host.localName === 'selectra-capture-hud');
+
   function registerShadowRoot(root) {
-    if (!root || knownShadowRoots.has(root)) return;
+    if (!root || knownShadowRoots.has(root) || isOwnShadowHost(root.host)) return;
     knownShadowRoots.add(root);
 
     // Propagate all active extension styles into newly discovered shadow root
@@ -317,6 +321,15 @@
       Bridge.send(type, value);
     }
 
+    /** The element an event really came from: inside an open shadow tree event.target is the host of the tree, composedPath()[0] is the field. */
+    static deepTarget(event) {
+      try {
+        const first = event.composedPath ? event.composedPath()[0] : null;
+        if (first instanceof Element) return first;
+      } catch {}
+      return event && event.target instanceof Element ? event.target : null;
+    }
+
     static isEditable(target) {
       if (!(target instanceof Element)) return false;
       const tag = String(tagNameOf.call(target)).toLowerCase();
@@ -334,12 +347,14 @@
       // character is split in two.
       let base = Array.from(String(value || 'image').normalize('NFKC')).slice(0, 200).join('')
         .replace(/\.[a-z0-9]{3,5}$/i, '')
-        .replace(/[<>:"/\\|?*,\u0000-\u001F;!@#$%^&()+=]/g, '')
+        // (also the invisible controls: a right-to-left override would show "photo-gpj.txt" for a picture, and a zero-width character hides what a name is)
+        .replace(/[<>:"/\\|?*,\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF;!@#$%^&()+=]/g, '')
         .replace(/[\s_.-]+/g, '_')
         .replace(/^_+|_+$/g, '');
       base = Array.from(base).slice(0, 45).join('').replace(/^_+|_+$/g, '');
 
       if (!base) base = 'image';
+      if (/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(base)) base = `image_${base}`; // names Windows will not create as a file (background.js does the same)
       const cleanExt = String(ext || 'jpg').replace(/^[.]+/, '').toLowerCase() || 'jpg';
       return `${base}.${cleanExt}`;
     }
@@ -868,8 +883,10 @@
     static scanNode(node, source = 'mutation') {
       if (!(node instanceof Element)) return;
 
+      // Only a copy-protection warning is evidence ("Content is protected"). A box that merely looks like a dialog (a cookie banner, a template modal, a chat
+      // bubble: role, class, fixed, z-index and a shadow reach the score by themselves) is not, and its text is not kept: it can be a person's own message.
       const inspection = this.inspectMessageElement(node);
-      if (inspection && inspection.score >= 40) {
+      if (inspection && inspection.isCopyMsg && inspection.score >= 40) {
         this.recordEvidence({
           type: 'protection-message',
           subtype: inspection.isCopyMsg ? 'copy-block' : 'warning-overlay',
@@ -886,7 +903,7 @@
         for (const child of node.children) {
           if (child instanceof Element) {
             const cInsp = this.inspectMessageElement(child);
-            if (cInsp && cInsp.score >= 40) {
+            if (cInsp && cInsp.isCopyMsg && cInsp.score >= 40) {
               this.recordEvidence({
                 type: 'protection-message',
                 subtype: cInsp.isCopyMsg ? 'copy-block' : 'warning-overlay',
@@ -1124,6 +1141,35 @@
 
   const mutationManager = new MutationManager();
 
+  /**
+   * What a feature changed on an element, so that switching the feature off puts the element back: element -> value, without keeping an element
+   * alive that the page has removed (a feed that adds and drops thousands of nodes would otherwise hold every one of them until the feature is
+   * switched off). A WeakMap holds the values, WeakRefs let the cleanup walk the elements that are still there; an element the page puts back later
+   * (a recycled row) is still restored.
+   */
+  class WeakElementMap {
+    constructor() { this.values = new WeakMap(); this.refs = new Set(); this.added = 0; }
+    get(el) { return this.values.get(el); }
+    has(el) { return this.values.has(el); }
+    set(el, value) {
+      if (!this.values.has(el)) {
+        this.refs.add(new WeakRef(el));
+        if (++this.added >= 2000) this.sweep();
+      }
+      this.values.set(el, value);
+      return this;
+    }
+    sweep() { this.added = 0; for (const ref of this.refs) if (!ref.deref()) this.refs.delete(ref); }
+    *[Symbol.iterator]() {
+      const seen = new Set();
+      for (const ref of this.refs) {
+        const el = ref.deref();
+        if (el && !seen.has(el) && this.values.has(el)) { seen.add(el); yield [el, this.values.get(el)]; }
+      }
+    }
+    clear() { this.values = new WeakMap(); this.refs.clear(); this.added = 0; }
+  }
+
   class BaseFeature {
     constructor(id) {
       this.id = id;
@@ -1286,10 +1332,10 @@
       this.addCleanup(() => DOMUtils.removeStyle('su-copy-style'));
 
       const copyCut = (event) => {
-        if (!DOMUtils.isEditable(event.target)) event.stopImmediatePropagation();
+        if (!DOMUtils.isEditable(DOMUtils.deepTarget(event))) event.stopImmediatePropagation();
       };
       const selectstart = (event) => {
-        if (!DOMUtils.isEditable(event.target)) event.stopImmediatePropagation();
+        if (!DOMUtils.isEditable(DOMUtils.deepTarget(event))) event.stopImmediatePropagation();
       };
 
       window.addEventListener('copy', copyCut, true);
@@ -1340,7 +1386,7 @@
 
   // ─── 3. Visual Clarity & Anti-Blur Feature ───
   // ─── What blurs, masks or hides text (computed style only) ───
-  // Class names prove nothing: a page blurs "#article", ".premium-body" or ".locked", with !important, and an app calls its own decoration
+  // Class names prove nothing: a page blurs "#article" or ".content-body", with !important, and an app calls its own decoration
   // "blur-bg" or "blur-3xl". So the computed style decides, one element at a time:
   //  - TEXT under a blur (the element holds readable text and a blur(2px or more) is on it),
   //  - a blurring VEIL laid over the page (a large, shown, positioned layer with a backdrop-filter),
@@ -1401,7 +1447,7 @@
       // the gradient that keeps them readable. What the page really paints decides (repair(), below), and the feature changes nothing else.
 
       // Everything changed below is remembered so that switching the feature off puts the page back as it was.
-      const touched = new Map(); // element -> { hadStyleAttribute, props: Map(property -> { value, priority } it had before) }
+      const touched = new WeakElementMap(); // element -> { hadStyleAttribute, props: Map(property -> { value, priority } it had before) }
       const setImportant = (el, property, value) => {
         let entry = touched.get(el);
         if (!entry) { entry = { hadStyleAttribute: el.hasAttribute('style'), props: new Map() }; touched.set(el, entry); }
@@ -1580,7 +1626,7 @@
       // Generic names ("copy-protect", "content-protect") are also used by ordinary page content (an <article class="content-protected">),
       // so such an element is only hidden when it LOOKS like a message layer: lifted out of the flow, and short.
       const GENERIC = '[class*="copy-protect"], [class*="content-protect"]';
-      const hidden = new Map(); // element -> the inline display it had before
+      const hidden = new WeakElementMap(); // element -> the inline display it had before
       const looksLikeMessageLayer = (el) => {
         if (!(el instanceof HTMLElement) || el.matches('html, body, main, article')) return false;
         let cs;
@@ -1645,6 +1691,16 @@
     }
   };
 
+  // The letter a shortcut means, whatever the layout (as in content-main.js): the character when it is a Latin letter, else the physical key (a Russian layout types
+  // "с", Option on a Mac types a symbol; the shortcut is still the key marked C).
+  const shortcutLetter = (event) => {
+    const key = String(event.key || '').toLowerCase();
+    if (key.length === 1 && key >= 'a' && key <= 'z') return key;
+    const code = String(event.code || '');
+    if (code.length === 4 && code.startsWith('Key')) return code[3].toLowerCase();
+    return key;
+  };
+
   class KeyboardFeature extends BaseFeature {
     constructor() { super('keyboard'); }
 
@@ -1652,12 +1708,13 @@
       super.enable(config);
 
       const handler = (event) => {
-        if (DOMUtils.isEditable(event.target)) return;
+        if (DOMUtils.isEditable(DOMUtils.deepTarget(event))) return;
 
-        const key = String(event.key || '').toLowerCase();
-        const ctrl = event.ctrlKey || event.metaKey;
+        const key = shortcutLetter(event);
+        const ctrl = (event.ctrlKey || event.metaKey) && !event.altKey; // not with Alt: AltGr on Windows and Linux is Ctrl and Alt together, and types a letter
 
-        const devTools = key === 'f12' || (ctrl && event.shiftKey && ['i', 'j', 'c', 'k', 'e'].includes(key));
+        const macDev = event.metaKey && event.altKey && ['i', 'j', 'c', 'u'].includes(key); // Cmd+Option+I, J, C (DevTools) and U (the source) on a Mac
+        const devTools = key === 'f12' || macDev || (ctrl && event.shiftKey && ['i', 'j', 'c', 'k', 'e'].includes(key));
         const viewSource = ctrl && key === 'u';
         const savePage = ctrl && key === 's';
         const printPage = ctrl && key === 'p';
@@ -1684,13 +1741,7 @@
   // ─── 7. Names for saved pictures ───
   const ImageNaming = {
     extension(url) {
-      try {
-        const match = new URL(url).pathname.match(/\.([a-z0-9]+)$/i);
-        const ext = match?.[1]?.toLowerCase();
-        return ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'bmp', 'avif'].includes(ext) ? ext : 'jpg';
-      } catch {
-        return 'jpg';
-      }
+      return SelectraShared.imageExtensionOfUrl(url) || 'jpg'; // the one rule of shared.js (also a CDN's ?format=webp)
     },
 
     // A readable name: the picture's alt text, title or label, else the page title. The extension comes from the URL unless one is given.
@@ -1710,10 +1761,49 @@
   // Only pictures are touched: an <img> is made draggable again (a page can switch dragging off with an attribute, with CSS or by cancelling
   // dragstart), and a transparent layer laid over it is moved aside while the pointer hovers (ShieldHover). Drop zones, kanban boards, maps and
   // every other use of drag and drop are left alone: dragover, dragenter and drop are never touched, and neither is what a drag carries.
+  // One exception to the last part: a picture painted as a CSS background inside a link (a carousel cover) has no drag of its own, the browser drags
+  // the LINK. When it has started exactly that drag (a plain link, nothing of the page's own in it) the payload becomes the picture's, see dragStart.
+  const BACKGROUND_DRAG_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', bmp: 'image/bmp' };
+  const PLAIN_LINK_DRAG_TYPES = ['text/uri-list', 'text/plain', 'text/html']; // what the browser puts into the drag of a link
+  const MIN_BACKGROUND_PICTURE = 64; // CSS px: an icon or a sprite on a link is not worth a drag of its own
+
   class DragDropFeature extends BaseFeature {
     constructor() {
       super('dragDrop');
-      this.touched = new Map(); // element -> what it had before
+      this.touched = new WeakElementMap(); // element -> what it had before
+    }
+
+    /**
+     * The picture a plain link drag should carry, or null. `press` is where the primary button went down: the stack there says whether the
+     * pointer was on the cover. Only what is really painted counts (a background, an image-set, a pseudo-element), never a guess (a link that
+     * ends in ".jpg"), only an http(s) URL of a known image type, and only a picture of some size that is part of the dragged link.
+     */
+    backgroundPictureUnder(link, press) {
+      const stack = SelectraImage.elementStackAt(press.x, press.y);
+      const primary = stack.find(el => SelectraImage.isImageLike(el));
+      if (!primary || primary.namespaceURI !== 'http://www.w3.org/1999/xhtml' || /^(?:IMG|PICTURE|CANVAS|VIDEO)$/.test(primary.tagName)) return null;
+      // part of the dragged link, also when the picture lies in the shadow tree of a custom element inside it
+      let inside = false;
+      for (let node = primary; node && !inside; node = node.parentNode || (node instanceof ShadowRoot ? node.host : null)) inside = node === link;
+      if (!inside) return null;
+      const rect = primary.getBoundingClientRect();
+      if (rect.width < MIN_BACKGROUND_PICTURE || rect.height < MIN_BACKGROUND_PICTURE) return null;
+      const painted = self.SelectraImageRules.rankCandidates(SelectraImage.collectCandidates([primary]))
+        .find(c => ['background', 'image-set', 'pseudo'].includes(c.kind) && /^https?:/i.test(c.url));
+      if (!painted) return null;
+      let path = '';
+      try {
+        const address = new URL(painted.url);
+        // The browser itself fetches what a drag carries, with the cookies it has for that address, so the rule of every other download here holds:
+        // a public page may not point it into the private network (localhost, LAN); a page that is itself on a private host may.
+        const pageIsPrivate = /^https?:$/.test(location.protocol) && SelectraShared.isPrivateHost(location.hostname);
+        if (SelectraShared.isPrivateHost(address.hostname) && !pageIsPrivate) return null;
+        path = decodeURIComponent(address.pathname.split('/').pop() || '');
+      } catch { return null; }
+      const ext = SelectraShared.imageExtensionOfUrl(painted.url); // also a CDN's ?format=webp or an optimiser's ?url=/a.webp
+      if (!Object.hasOwn(BACKGROUND_DRAG_TYPES, ext)) return null;
+      const label = primary.getAttribute('aria-label') || primary.getAttribute('title') || link.getAttribute('aria-label') || link.getAttribute('title') || path.replace(/\.[a-z0-9]+$/i, '');
+      return { url: painted.url, mime: BACKGROUND_DRAG_TYPES[ext], name: DOMUtils.sanitizeFilename(label, ext) };
     }
 
     remember(el) {
@@ -1732,7 +1822,9 @@
       `);
       this.addCleanup(() => DOMUtils.removeStyle('su-dragdrop-style'));
 
+      let press = null; // where the primary button last went down: { x, y, at }
       const pointerDown = (event) => {
+        if (event.isTrusted && event.button === 0) press = { x: event.clientX, y: event.clientY, at: performance.now() };
         const first = event.composedPath ? event.composedPath()[0] : event.target;
         if (!(first instanceof HTMLImageElement)) return;
         this.remember(first);
@@ -1749,12 +1841,34 @@
         }
       };
 
+      // Bubbling, so that the page's own dragstart handlers have run: a page that cancelled the drag, put data of its own into it or made the link
+      // draggable itself (draggable="true") is doing drag and drop of its own and keeps it.
+      const dragStart = (event) => {
+        const data = event.dataTransfer;
+        const link = DOMUtils.deepTarget(event); // (a link in an open shadow tree: at the window the event is retargeted to the host)
+        if (!event.isTrusted || event.defaultPrevented || !data || !press || performance.now() - press.at > 10000) return;
+        if (!(link instanceof HTMLAnchorElement) || !link.hasAttribute('href') || link.getAttribute('draggable') === 'true') return;
+        if (Array.from(data.types).some(type => !PLAIN_LINK_DRAG_TYPES.includes(type))) return;
+        let picture = null;
+        try { picture = this.backgroundPictureUnder(link, press); } catch {}
+        if (!picture) return;
+        const attribute = picture.url.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        try {
+          data.setData('text/uri-list', picture.url);
+          data.setData('text/plain', picture.url);
+          data.setData('text/html', `<img src="${attribute}">`);
+          data.setData('DownloadURL', `${picture.mime}:${picture.name}:${picture.url}`);
+        } catch {}
+      };
+
       window.addEventListener('pointerdown', pointerDown, true);
       window.addEventListener('mousedown', pointerDown, true);
+      window.addEventListener('dragstart', dragStart);
       ShieldHover.start('dragDrop');
       this.addCleanup(() => {
         window.removeEventListener('pointerdown', pointerDown, true);
         window.removeEventListener('mousedown', pointerDown, true);
+        window.removeEventListener('dragstart', dragStart);
         ShieldHover.stop('dragDrop');
         for (const [el, before] of this.touched) {
           try {
@@ -1873,6 +1987,9 @@
     reported: false, reportedAt: 0, timer: 0, offTimer: 0, point: null,
 
     pictureAt(x, y, target) {
+      // On an <img> the browser has its own "image" entry, and next to a link or a selection it shows the other entry too: two rows with the same words.
+      // The second entry is for what the browser has no entry for (a picture behind a layer, a background, a canvas): there the target is not an <img>.
+      if (target instanceof HTMLImageElement) return false;
       try {
         return [target, ...SelectraImage.elementStackAt(x, y)].filter(Boolean).some(el => SelectraImage.isImageLike(el));
       } catch {
@@ -2017,6 +2134,7 @@
       // marked elements are shown again; menus, tooltips and the like that the page hides on screen stay hidden.
       const marked = [];
       const mark = () => {
+        unmark(); // a second beforeprint without an afterprint in between must not stack a second set of marks on the first
         let budget = 8000;
         const visit = (root) => {
           for (const el of root.querySelectorAll('*')) {
@@ -2253,10 +2371,14 @@
         altClick: new AltClickFeature(),
         print: new PrintFeature(),
         scrollbar: new ScrollbarFeature(),
-        antiBlur: new AntiBlurFeature()
+        antiBlur: new AntiBlurFeature(),
+        tabActive: new BaseFeature('tabActive') // Handled in MAIN world
       };
       this.config = emptySettings();
-      this.foreign = false; // set for a frame of another site, see frameIsForeign()
+      this.lastState = ''; // what was last sent to the page-world script (see apply)
+      // A frame is taken for one of another site until loadAndApply has found out (frameIsForeign(), setForeign()): an applySettings that reaches it first
+      // must not give a third party (a payment form, an ad) the keys that change what the page does.
+      this.foreign = window.top !== window;
     }
 
     setForeign(foreign) {
@@ -2282,7 +2404,9 @@
       BarrierScanner.setArmed(anyOn);
       ShadowWatch.set(anyOn);
 
-      DOMUtils.dispatchMain('SET_STATE', {
+      // One click in the popup arrives twice (the setting is written, and the page is told): the page-world script is sent a state it does not already have, once.
+      // (Sent again, it sweeps the document and puts its guards in place again for nothing.)
+      const state = {
         rightClick: normalized.features.rightClick?.enabled === true,
         copy: normalized.features.copy?.enabled === true,
         clipboard: normalized.features.clipboard?.enabled === true,
@@ -2293,8 +2417,13 @@
         antiDebugger: normalized.features.keyboard?.enabled === true,
         scrollbar: normalized.features.scrollbar?.enabled === true,
         print: normalized.features.print?.enabled === true,
-        antiBlur: normalized.features.antiBlur?.enabled === true
-      });
+        tabActive: normalized.features.tabActive?.enabled === true
+      };
+      const signature = JSON.stringify(state);
+      if (signature !== this.lastState) {
+        this.lastState = signature;
+        DOMUtils.dispatchMain('SET_STATE', state);
+      }
     }
 
     status() {
@@ -2302,8 +2431,8 @@
       return {
         active: active.length > 0,
         count: active.length,
-        features: active,
-        diagnosis: BarrierScanner.scan()
+        features: active
+        // (no diagnosis here: the scan costs thousands of style reads in every frame of the tab, and nobody reads it from this answer; the popup asks for it with getDiagnosis)
       };
     }
   }
@@ -2420,7 +2549,7 @@
   // It lives in a shadow tree of its own in the top layer (the page can neither read nor restyle it). It is gone at the instant of every picture (hold: the
   // service worker asks for it), comes back with a fade (release), counts the pictures, and has a Stop button. A transparent shield under it keeps the mouse
   // from touching the page meanwhile. While the pictures are turned into files it says so (saving), and a timer takes it away if the worker never comes back.
-  const HUD_CSS = ":host { display: block !important; position: fixed !important; inset: 0 !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; overflow: visible !important; z-index: 2147483647 !important; pointer-events: none !important; direction: ltr !important; }\n.shield { position: fixed; inset: 0; pointer-events: auto; cursor: progress; background: transparent; }\n.shield.off { pointer-events: none; cursor: auto; }\n.wrap { position: fixed; left: 50%; bottom: 28px; opacity: 0; transform: translate(-50%, 14px) scale(0.985); pointer-events: none;\n  transition: opacity .34s cubic-bezier(.22,1,.36,1), transform .34s cubic-bezier(.22,1,.36,1); }\n.wrap.show { opacity: 1; transform: translate(-50%, 0) scale(1); pointer-events: auto; }\n.wrap.hold { opacity: 0 !important; transition: none !important; }\n.card { box-sizing: border-box; width: min(392px, calc(100vw - 32px)); padding: 14px 14px 16px 16px; border-radius: 24px; color: #fbfbfb;\n  font: 500 13px/1.4 Inter, \"Segoe UI\", system-ui, -apple-system, Roboto, sans-serif; letter-spacing: 0; text-align: left;\n  background: linear-gradient(180deg, #1c1c1d, #141414); /* no backdrop-filter: it changes how the page below is drawn (its text loses the browser's own anti-aliasing), and the pictures must be the page as it is; so the card is solid, a see-through one without a blur shows the page's text through it */\n  border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 32px rgba(0,0,0,.42), 0 2px 6px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.07); }\n.row { display: flex; align-items: center; gap: 12px; }\n.ring { flex: none; width: 34px; height: 34px; border-radius: 50%; background: conic-gradient(from 0deg, rgba(16,185,129,0) 0%, #10b981 62%, #33c6ab 100%);\n  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));\n  animation: spin 1s linear infinite; filter: drop-shadow(0 0 6px rgba(16,185,129,.45)); }\n.text { flex: 1; min-width: 0; }\n.title { font-size: 13.5px; font-weight: 650; letter-spacing: -.005em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* (the card is always 116 px tall, in every language and window: the band the pictures leave out is made for that) */\n.sub { margin-top: 2px; font-size: 12px; font-weight: 500; color: #a1a2a7; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.stop { flex: none; appearance: none; display: inline-flex; align-items: center; gap: 7px; margin: 0; border: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.07); color: #fff;\n  font: 600 12.5px/1 inherit; border-radius: 999px; padding: 8px 8px 8px 15px; cursor: pointer; transition: background .2s ease, border-color .2s ease, transform .15s ease, opacity .2s ease; }\n.stop:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.22); }\n.stop:active { transform: scale(.96); }\n.stop:focus-visible { outline: 2px solid #33c6ab; outline-offset: 2px; }\n.stop:disabled { opacity: .5; cursor: default; }\n.stop[hidden] { display: none; }\n.stop kbd { font: 600 10.5px/1 inherit; padding: 3px 6px; border-radius: 7px; background: rgba(255,255,255,.11); color: #cfd2d3; }\n.bar { position: relative; height: 5px; margin-top: 14px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }\n.fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: inherit; overflow: hidden; background: linear-gradient(90deg, #10b981, #33c6ab);\n  box-shadow: 0 0 14px rgba(16,185,129,.5); transition: width .6s cubic-bezier(.22,1,.36,1); }\n.fill::after { content: \"\"; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent); transform: translateX(-100%); animation: shimmer 1.7s ease-in-out infinite; }\n.bar.indeterminate .fill { width: 38%; transition: none; animation: slide 1.25s cubic-bezier(.4,0,.2,1) infinite; }\n.hint { margin-top: 11px; font-size: 11.5px; font-weight: 500; color: #85868b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.hint:empty { display: none; }\n@keyframes spin { to { transform: rotate(360deg); } }\n@keyframes shimmer { to { transform: translateX(100%); } }\n@keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(263%); } }\n@media (prefers-reduced-motion: reduce) { .wrap { transform: translate(-50%, 0); transition: opacity .2s linear; } .ring, .fill::after, .bar.indeterminate .fill { animation: none; } .fill { transition: none; } }";
+  const HUD_CSS = ":host { display: block !important; position: fixed !important; inset: 0 !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; overflow: visible !important; z-index: 2147483647 !important; pointer-events: none !important; direction: ltr !important; }\n.shield { position: fixed; inset: 0; pointer-events: auto; cursor: progress; background: transparent; }\n.shield.off { pointer-events: none; cursor: auto; }\n.wrap { position: fixed; left: 50%; bottom: 28px; opacity: 0; transform: translate(-50%, 14px) scale(0.985); pointer-events: none;\n  transition: opacity .34s cubic-bezier(.22,1,.36,1), transform .34s cubic-bezier(.22,1,.36,1); }\n.wrap.show { opacity: 1; transform: translate(-50%, 0) scale(1); pointer-events: auto; }\n.wrap.hold { opacity: 0 !important; transition: none !important; }\n.card { box-sizing: border-box; width: min(392px, calc(100vw - 32px)); padding: 14px 14px 16px 16px; border-radius: 24px; color: #fbfbfb;\n  font: 500 13px/1.4 \"Segoe UI\", system-ui, -apple-system, Roboto, sans-serif; letter-spacing: 0; text-align: left;\n  background: linear-gradient(180deg, #1c1c1d, #141414); /* no backdrop-filter: it changes how the page below is drawn (its text loses the browser's own anti-aliasing), and the pictures must be the page as it is; so the card is solid, a see-through one without a blur shows the page's text through it */\n  border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 32px rgba(0,0,0,.42), 0 2px 6px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.07); }\n.row { display: flex; align-items: center; gap: 12px; }\n.ring { flex: none; width: 34px; height: 34px; border-radius: 50%; background: conic-gradient(from 0deg, rgba(16,185,129,0) 0%, #10b981 62%, #33c6ab 100%);\n  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));\n  animation: spin 1s linear infinite; filter: drop-shadow(0 0 6px rgba(16,185,129,.45)); }\n.text { flex: 1; min-width: 0; }\n.title { font-size: 13.5px; font-weight: 650; letter-spacing: -.005em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* (the card is always 116 px tall, in every language and window: the band the pictures leave out is made for that) */\n.sub { margin-top: 2px; font-size: 12px; font-weight: 500; color: #a1a2a7; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.stop { flex: none; appearance: none; display: inline-flex; align-items: center; gap: 7px; margin: 0; border: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.07); color: #fff;\n  font: 600 12.5px/1 inherit; border-radius: 999px; padding: 8px 8px 8px 15px; cursor: pointer; transition: background .2s ease, border-color .2s ease, transform .15s ease, opacity .2s ease; }\n.stop:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.22); }\n.stop:active { transform: scale(.96); }\n.stop:focus-visible { outline: 2px solid #33c6ab; outline-offset: 2px; }\n.stop:disabled { opacity: .5; cursor: default; }\n.stop[hidden] { display: none; }\n.stop kbd { font: 600 10.5px/1 inherit; padding: 3px 6px; border-radius: 7px; background: rgba(255,255,255,.11); color: #cfd2d3; }\n.bar { position: relative; height: 5px; margin-top: 14px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }\n.fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: inherit; overflow: hidden; background: linear-gradient(90deg, #10b981, #33c6ab);\n  box-shadow: 0 0 14px rgba(16,185,129,.5); transition: width .6s cubic-bezier(.22,1,.36,1); }\n.fill::after { content: \"\"; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent); transform: translateX(-100%); animation: shimmer 1.7s ease-in-out infinite; }\n.bar.indeterminate .fill { width: 38%; transition: none; animation: slide 1.25s cubic-bezier(.4,0,.2,1) infinite; }\n.hint { margin-top: 11px; font-size: 11.5px; font-weight: 500; color: #85868b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.hint:empty { display: none; }\n@keyframes spin { to { transform: rotate(360deg); } }\n@keyframes shimmer { to { transform: translateX(100%); } }\n@keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(263%); } }\n@media (prefers-reduced-motion: reduce) { .wrap { transform: translate(-50%, 0); transition: opacity .2s linear; } .ring, .fill::after, .bar.indeterminate .fill { animation: none; } .fill, .stop { transition: none; } }";
   const CaptureHud = {
     host: null,
     parts: null,
@@ -2439,13 +2568,13 @@
         style.textContent = HUD_CSS;
         const shield = make('div', 'shield');
         const wrap = make('div', 'wrap');
-        wrap.setAttribute('role', 'status');
-        wrap.setAttribute('aria-live', 'polite');
         const card = make('div', 'card');
         const row = make('div', 'row');
         const ring = make('div', 'ring');
         const text = make('div', 'text');
         const title = make('div', 'title');
+        title.setAttribute('role', 'status'); // the only live region: the title changes twice per capture; the picture counter must not be read out again at every picture
+        title.setAttribute('aria-live', 'polite');
         const sub = make('div', 'sub');
         text.append(title, sub);
         const stop = make('button', 'stop');
@@ -2456,6 +2585,9 @@
         stop.append(stopLabel, kbd);
         row.append(ring, text, stop);
         const bar = make('div', 'bar');
+        bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-valuemin', '0');
+        bar.setAttribute('aria-valuemax', '100');
         const fill = make('div', 'fill');
         bar.append(fill);
         const hint = make('div', 'hint');
@@ -2488,7 +2620,9 @@
       const { wrap, shield, stop, stopLabel, title, hint, bar } = this.parts;
       this.stopped = false;
       this.heavy = false;
+      this.released = false; // the card has been let out of hiding at least once (a capture of one picture never does: the card stays away for it)
       title.textContent = T('hudTitle');
+      bar.setAttribute('aria-label', title.textContent);
       hint.textContent = T('hudHint');
       stopLabel.textContent = T('hudStop');
       stop.hidden = false;
@@ -2506,6 +2640,8 @@
       const done = Math.max(0, Math.min(1, total > 0 ? current / total : 0));
       this.parts.sub.textContent = T('hudStep', { current, total });
       this.parts.fill.style.width = (done * 100).toFixed(1) + '%';
+      this.parts.bar.setAttribute('aria-valuenow', String(Math.round(done * 100)));
+      this.parts.bar.setAttribute('aria-valuetext', this.parts.sub.textContent);
       this.arm();
     },
 
@@ -2519,6 +2655,7 @@
     },
 
     release() {
+      this.released = true;
       if (this.parts && !this.heavy) this.parts.wrap.classList.remove('hold');
     },
 
@@ -2527,17 +2664,22 @@
       if (!this.parts) return;
       const { wrap, shield, stop, title, sub, hint, bar } = this.parts;
       title.textContent = T('hudSaving');
+      bar.setAttribute('aria-label', title.textContent);
+      bar.removeAttribute('aria-valuenow'); // no value while the files are made: an indeterminate progress bar
+      bar.removeAttribute('aria-valuetext');
       sub.textContent = '';
       hint.textContent = '';
-      stop.hidden = true;
+      stop.hidden = false; // Esc and this button still end the capture while the files are made (the files saved so far are taken away again)
+      stop.disabled = false;
       bar.classList.add('indeterminate');
       shield.classList.add('off');
-      wrap.classList.remove('hold');
+      if (this.released) wrap.classList.remove('hold'); // (a capture of one picture is over in a moment: the card would only flash)
       this.arm();
     },
 
     remove() {
       clearTimeout(this.timer);
+      ScreenshotCoordinator.dropSavingKey();
       const { host, parts } = this;
       this.host = null;
       this.parts = null;
@@ -2549,10 +2691,32 @@
 
   const ScreenshotCoordinator = {
     state: null,
+    savingKey: null,
+
+    /**
+     * While the pictures are made into files there is no capture state any more (the page is back as it was), but the person can still press Esc: the
+     * service worker is the one that stops, so the key is passed on to it. Only a real key press (a page cannot make one) and only while the card is up.
+     */
+    watchEscWhileSaving() {
+      this.dropSavingKey();
+      this.savingKey = (event) => {
+        if (event.key !== 'Escape' || !event.isTrusted) return;
+        try { chrome.runtime.sendMessage({ action: 'screenshotStopRequest' }).catch(() => {}); } catch {}
+      };
+      window.addEventListener('keydown', this.savingKey, true);
+    },
+    dropSavingKey() {
+      if (!this.savingKey) return;
+      window.removeEventListener('keydown', this.savingKey, true);
+      this.savingKey = null;
+    },
 
     /** The person presses Stop on the card: the picture that is under way is the last. */
     requestStop() {
       if (this.state) this.state.cancelled = true;
+      else if (this.savingKey) { // the pictures are being saved: there is no capture state left, the service worker is the one that stops
+        try { chrome.runtime.sendMessage({ action: 'screenshotStopRequest' }).catch(() => {}); } catch {}
+      }
       if (CaptureHud.parts) { CaptureHud.parts.stop.disabled = true; }
     },
 
@@ -2676,7 +2840,8 @@
         for (const el of list) {
           if (!(el instanceof Element) || seen.has(el)) continue;
           seen.add(el);
-          if (el.shadowRoot) collect(el.shadowRoot);
+          const shadow = this.shadowOf(el); // open or closed: the page's own scripts cannot see into a closed tree, the extension can (not the capture card's: see shadowOf)
+          if (shadow) collect(shadow);
           result.push(el);
         }
       };
@@ -2710,6 +2875,29 @@
       return '';
     },
 
+    /**
+     * The shadow root of an element, open or closed. A closed root is only reachable through chrome.dom, and that call costs about 60 times what reading
+     * .shadowRoot does: the walk before every picture would pay it for every element of the page, again and again (a page of 200,000 elements took 60 %
+     * longer to photograph than before the closed trees were looked into). So the browser is asked about an element once per capture, and only about the
+     * elements that can have a root at all (the ones on the DOM standard's list, and custom elements). A custom element is asked every time: a component
+     * attaches its root when the page upgrades it, and that can happen in the middle of a capture. An open root is read from the property every time, which
+     * costs nothing. (What this does not catch: a closed root that a script attaches to an ordinary element after the capture has looked at it.)
+     */
+    shadowOf(el) {
+      if (el === CaptureHud.host) return null; // never into the capture card's own (closed) tree: it is fixed to the window, so it would be judged a floating button and hidden
+      const open = el.shadowRoot;
+      if (open) return open;
+      const name = el.localName;
+      const custom = name.includes('-');
+      if (!custom && !SHADOW_HOST_TAGS.has(name)) return null;
+      const cache = this.state && this.state.shadows;
+      if (!cache) return getShadowRoot(el);
+      if (!custom) { const known = cache.get(el); if (known !== undefined) return known; }
+      const root = getShadowRoot(el);
+      if (!custom) cache.set(el, root);
+      return root;
+    },
+
     // Traverses layout elements in the document (and any open Shadow DOMs) while pruning non-layout subtrees (<svg>, <canvas>, etc.) and inline
     // syntax-highlighting token spans inside <pre>/<code>, so that a page of 40,000 code tokens does not use up the walk before the sticky footer or the floating
     // button at the end of it. 200,000 elements cost about 0.4 s; the limit is there for pages that build the DOM without end.
@@ -2724,14 +2912,15 @@
         if (!(el instanceof Element)) continue;
         const tag = el.tagName;
         if (skipSubtreeTags.has(tag)) continue;
-        if (inCode && inlineTokenTags.has(tag) && el.childElementCount === 0 && !el.shadowRoot) continue;
+        if (inCode && inlineTokenTags.has(tag) && el.childElementCount === 0 && !this.shadowOf(el)) continue;
 
         visited++;
         if (el instanceof HTMLElement) visitor(el);
 
         const nextInCode = inCode || tag === 'CODE' || tag === 'PRE';
-        if (el.shadowRoot) {
-          const sChildren = el.shadowRoot.children;
+        const shadowTree = this.shadowOf(el);
+        if (shadowTree) {
+          const sChildren = shadowTree.children;
           for (let i = sChildren.length - 1; i >= 0; i--) stack.push({ el: sChildren[i], inCode: nextInCode });
         }
         const children = el.children;
@@ -2805,6 +2994,7 @@
         hidden: new Set(),
         unstuck: new Set(),
         unstuckEls: [],
+        shadows: new WeakMap(), // element -> its shadow root or null, asked of the browser once (see shadowOf)
         stationary: new Set(), // what stays where it is on the screen while the page is scrolled, found by scrolling it a little (probeStationary)
         probed: false,
         growthRounds: 0,
@@ -3293,6 +3483,7 @@
     cleanup(toastKey = '', parts = 0, saving = false) {
       const state = this.state;
       this.state = null;
+      this.dropSavingKey();
 
       if (state) {
         clearTimeout(state.watchdog);
@@ -3331,7 +3522,7 @@
       }
       // (only now: with the page's own snapping and smooth scrolling still switched off the scroll position goes back exactly where it was)
       DOMUtils.removeStyle(SCREENSHOT_STYLE_ID);
-      if (saving && state) CaptureHud.saving();
+      if (saving && state) { CaptureHud.saving(); this.watchEscWhileSaving(); }
       else CaptureHud.remove();
 
       if (toastKey) {
@@ -3451,7 +3642,7 @@
       let plan;
       const watchdogMs = Number(message.watchdogMs) >= 500 && Number(message.watchdogMs) <= 120000 ? Number(message.watchdogMs) : undefined; // (only the extension's own script can send this)
       try { plan = ScreenshotCoordinator.prepare(watchdogMs); } catch { ScreenshotCoordinator.cleanup(); plan = { ok: false }; } // nothing of this script's may be left on a page
-      if (plan && plan.ok === true) CaptureHud.show(1, Array.isArray(plan.slices) ? plan.slices.length : 1, { held: plan.cardTop !== null && plan.cardTop !== undefined });
+      if (plan && plan.ok === true) { const pictures = Array.isArray(plan.slices) ? plan.slices.length : 1; CaptureHud.show(1, pictures, { held: pictures === 1 || (plan.cardTop !== null && plan.cardTop !== undefined) }); } // (one picture: the card is never shown, it would only flash)
       sendResponse(plan);
       return false;
     }

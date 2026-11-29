@@ -374,6 +374,7 @@ body::-webkit-scrollbar-thumb {
   gap: 2px;
   max-height: 380px; /* ten rows of 34 px and the gaps between them: nothing is cut, and nothing scrolls (a scroll area cut the last row at its edge) */
   overflow-y: auto;
+  overscroll-behavior: contain; /* at the end of the list the wheel does not carry on into the popup behind it */
 }
 
 .lang-list::-webkit-scrollbar {
@@ -473,10 +474,8 @@ body::-webkit-scrollbar-thumb {
   opacity: 1;
 }
 
-.theme-btn.pulsing {
-  box-shadow: 0 0 0 4px rgba(var(--brand-rgb), 0.22);
-  transform: scale(0.92);
-}
+/* (No ring or glow around the button while the theme changes: the new icon turning in and the circle that opens from the button are the answer to the press,
+   and colour has three jobs only. The press itself is the .icon-btn:active scale.) */
 
 /* ─── Smooth surface interpolation when the theme changes ─── */
 body,
@@ -495,6 +494,15 @@ body,
               border-color 0.4s var(--ease-spring),
               color 0.35s var(--ease-spring),
               box-shadow 0.4s var(--ease-spring);
+}
+
+/* The surface rule above replaces the whole transition of .icon-btn: its press (scale on hover) kept no easing of its own and jumped. */
+.icon-btn {
+  transition: background-color 0.4s var(--ease-spring),
+              border-color 0.4s var(--ease-spring),
+              color 0.35s var(--ease-spring),
+              box-shadow 0.4s var(--ease-spring),
+              transform 0.15s var(--ease-out);
 }
 
 /* ─── Theme reveal wave (fallback) ─── */
@@ -929,20 +937,6 @@ body,
   min-width: 0;
 }
 
-.card-title {
-  font-size: 12.5px;
-  line-height: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--text-primary);
-}
-
-.card-desc {
-  font-size: 11px;
-  line-height: 15px;
-  color: var(--text-tertiary);
-}
-
 /* ==========================================================================
    SVG ICON MICRO-INTERACTIONS (PREMIUM PHYSICS)
    ========================================================================== */
@@ -1216,6 +1210,23 @@ body,
 }
 
 /* --------------------------------------------------------------------------
+   9b. TAB ALWAYS VISIBLE
+   The screen stays lit: the glass of the monitor dims for a moment and comes straight back, the foot stays where it is.
+   -------------------------------------------------------------------------- */
+.control-card[data-key="tabActive"]:hover .card-icon svg rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: screenStaysLit 0.6s var(--ease-out-expo);
+}
+
+@keyframes screenStaysLit {
+  0%   { opacity: 1; transform: scale(1); }
+  30%  { opacity: 0.45; transform: scale(0.96); }
+  65%  { opacity: 1; transform: scale(1.03); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* --------------------------------------------------------------------------
    10. PAGE EDITOR (Sayfa Düzenleyici & Çizim)
    Kalem ucu kağıda değer ve soldan sağa çizgiyi gerçekten çizer.
    -------------------------------------------------------------------------- */
@@ -1307,16 +1318,12 @@ body,
   100% { transform: scale(1); opacity: 1; }
 }
 
-.card-info {
-  flex: 1;
-  min-width: 0;
-}
-
 .card-title {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: -0.1px;
   line-height: 1.3;
+  color: var(--text-primary);
 }
 
 .card-desc {
@@ -2348,6 +2355,7 @@ details[open] .telemetry-chevron {
   max-height: calc(100vh - 24px);
 }
 #contactModal .modal-body {
+  overscroll-behavior: contain;
   overflow-y: auto;
   min-height: 0;
 }

@@ -84,10 +84,12 @@ code {
 table {
   width: 100%;
   margin: 8px 0 14px;
-  border-collapse: collapse;
+  border-collapse: separate; /* with collapsing borders a table has no rounded corners (border-radius does not apply to it) */
+  border-spacing: 0;
   font-size: 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
+  overflow: hidden; /* the shaded header row stays inside the rounded corners */
 }
 th, td { padding: 8px 9px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
 th { color: var(--text); font-weight: 700; background: var(--row); }
